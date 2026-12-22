@@ -13592,8 +13592,8 @@ const STATE = {
 
 const CONFIG = {
     runSpeed: 2.35,
-    woundedSpeed: 1.28,
-    crawlSpeed: 0.62,
+    woundedSpeed: 0.95,
+    crawlSpeed: 0.52,
     maxBodyHits: 3,
     physicsStep: 1 / 120,
     maxSimDt: 1 / 30,
@@ -14516,36 +14516,33 @@ function activateRagdoll(lethalHit = null) {
         body.wakeUp();
     }
 
-    // Эффектный подброс вверх и отбрасывание при смертельном попадании
+    // Эффектный подброс всего тела вверх и отбрасывание при смертельном попадании
     if (lethalHit) {
         const { part, hitPoint, rayDir, isHead } = lethalHit;
-        const massScale = clamp(part.mass / 6.0, 0.75, 2.2);
-        const lift = isHead ? 5.4 : 4.8;
-        const knock = isHead ? 4.4 : 4.2;
+        const upVel = isHead ? 5.2 : 4.5;
+        const knockVel = isHead ? 4.2 : 3.6;
 
+        for (let i = 0; i < allParts.length; i++) {
+            const b = allParts[i].body;
+            b.velocity.x += rayDir.x * knockVel;
+            b.velocity.y = Math.max(b.velocity.y, 0) + upVel;
+            b.velocity.z += rayDir.z * knockVel;
+        }
+
+        // Дополнительный резкий удар именно в точку попадания
+        const massScale = clamp(part.mass / 6.0, 0.8, 2.0);
         const imp = new CV(
-            rayDir.x * knock * massScale,
-            Math.max(0.35, rayDir.y * 0.5 + 1.0) * lift * massScale,
-            rayDir.z * knock * massScale
+            rayDir.x * 3.8 * massScale,
+            2.4 * massScale,
+            rayDir.z * 3.8 * massScale
         );
         part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
 
-        // Поддерживающий импульс на таз и корпус, чтобы подпрыгивало всё тело целиком
-        for (const coreId of ["pelvis", "torso"]) {
-            const coreBody = parts[coreId].body;
-            const factor = coreId === "pelvis" ? 0.65 : 0.55;
-            coreBody.applyImpulse(new CV(
-                rayDir.x * 2.3 * coreBody.mass * 0.4,
-                (isHead ? 3.8 : 3.5) * coreBody.mass * factor,
-                rayDir.z * 2.3 * coreBody.mass * 0.4
-            ));
-        }
-
-        // Лёгкий закручивающий момент для зрелищного полёта
+        // Закручивающий момент для зрелищного полёта
         parts.torso.body.angularVelocity.set(
-            random(-2.5, 2.5),
-            random(-2.5, 2.5),
-            -rayDir.x * 3.2
+            random(-3.2, 3.2),
+            random(-3.2, 3.2),
+            -rayDir.x * 4.8
         );
     }
 
