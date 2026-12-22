@@ -13624,8 +13624,15 @@ let painTimer = 0;
 let painDirX = -1;
 let painDirZ = 0;
 let woundedPartId = "torso";
+let woundLocalPos = new V(0.14, 0.02, 0);
+let woundLocalNorm = new V(1, 0, 0);
 let clutchSide = "R";
+let woundedBlend = 0;
 let crawlBlend = 0;
+let clutchBlend = 0;
+let gaitPhase = 0;
+let crawlPhase = 0;
+let currentMoveSpeed = CONFIG.runSpeed;
 let dripTimer = 0;
 let poolTimer = 0;
 
@@ -14234,62 +14241,104 @@ function setPose(part, position, quaternion, dt = 0) {
     body.angularVelocity.setZero();
 }
 
-function getWoundClutchAngles(sign, partId) {
-    // sign = -1 (левая рука, -Z), +1 (правая рука, +Z)
-    // Поворот руки внутрь к корпусу/ранению
-    if (partId.startsWith("thigh") || partId === "pelvis") {
-        // Тянется рукой ниже к тазу/бедру
-        return {
-            armQ: rotationEuler(-sign * 0.42, sign * 0.15, 0.12),
-            forearmQ: rotationEuler(-sign * 0.65, 0, 0.85)
-        };
-    }
-    // Держится за грудь/живот/плечо
-    return {
-        armQ: rotationEuler(-sign * 0.62, sign * 0.25, 0.22),
-        forearmQ: rotationEuler(-sign * 0.95, 0, 1.48)
-    };
+function solveArmIK(shoulderWorld, targetWorld, L1, L2, poleWorld) {
+    const toTarget = targetWorld.clone().sub(shoulderWorld);
+    const maxReach = L1 + L2 - 0.012;
+    const minReach = Math.abs(L1 - L2) + 0.02;
+    const dist = clamp(toTarget.length(), minReach, maxReach);
+    const dir = toTarget.lengthSq() > 1e-6 ? toTarget.normalize() : new V(0, -1, 0);
+
+    const cosAngle = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1);
+    const sinAngle = Math.sqrt(Math.max(0, 1 - cosAngle * cosAngle));
+
+    const bendDir = poleWorld.clone().addScaledVector(dir, -poleWorld.dot(dir));
+    if (bendDir.lengthSq() < 1e-5) bendDir.set(0, -1, 0);
+    bendDir.normalize();
+
+    const elbowWorld = shoulderWorld.clone()
+        .addScaledVector(dir, L1 * cosAngle)
+        .addScaledVector(bendDir, L1 * sinAngle);
+
+    const upperDir = elbowWorld.clone().sub(shoulderWorld).normalize();
+    const forearmDir = targetWorld.clone().sub(elbowWorld);
+    if (forearmDir.lengthSq() < 1e-6) forearmDir.copy(dir);
+    else forearmDir.normalize();
+
+    const armQ = new Q().setFromUnitVectors(new V(0, -1, 0), upperDir);
+    const forearmQ = new Q().setFromUnitVectors(new V(0, -1, 0), forearmDir);
+    return { armQ, forearmQ };
 }
 
 function updateLivePose(t, dt = 0) {
-    const isWounded = state === STATE.WOUNDED;
+    const isWoundedOrCrawl = state === STATE.WOUNDED || state === STATE.CRAWLING;
     const isCrawling = state === STATE.CRAWLING;
+    const isLegWound = woundedPartId.startsWith("thigh") || woundedPartId.startsWith("shin") || woundedPartId.startsWith("foot");
 
-    const flinch = painTimer > 0 ? Math.sin(clamp(painTimer / 0.75, 0, 1) * Math.PI) : 0;
+    // Плавные веса переходов между походками (без резких скачков)
+    const bRate = dt > 0 ? smooth(5.8, dt) : 1;
+    const cRate = dt > 0 ? smooth(4.0, dt) : 1;
+    const kRate = dt > 0 ? smooth(8.5, dt) : 1;
 
-    if (isCrawling) {
-        crawlBlend = lerp(crawlBlend, 1, dt > 0 ? smooth(7, dt) : 1);
-    } else {
-        crawlBlend = 0;
-    }
+    woundedBlend = lerp(woundedBlend, isWoundedOrCrawl ? 1 : 0, bRate);
+    crawlBlend = lerp(crawlBlend, isCrawling ? 1 : 0, cRate);
+    const targetClutch = (isWoundedOrCrawl && !(isCrawling && isLegWound)) ? 1 : 0;
+    clutchBlend = lerp(clutchBlend, targetClutch, kRate);
 
-    // ---- Поза бега / раненого бега с хромотой ----
-    const cycleFreq = isWounded ? 6.2 : 9.0;
-    const cycle = t * cycleFreq;
-    const limpBounce = isWounded ? Math.sin(cycle * 0.5) * 0.03 : 0;
-    const bounce = Math.abs(Math.sin(cycle)) * (isWounded ? 0.032 : 0.043) + limpBounce;
+    const flinch = painTimer > 0 ? Math.pow(Math.sin(clamp(painTimer / 0.85, 0, 1) * Math.PI), 0.75) : 0;
 
-    const runPelvisPos = new V(rootX, 1.015 + bounce - (isWounded ? 0.06 : 0) - flinch * 0.05, 0);
-    const runPelvisQ = rotationEuler(flinch * painDirZ * 0.18, 0, -.035 + (isWounded ? -0.09 : 0) + flinch * painDirX * 0.16);
+    // Непрерывная фаза шага: асимметричная хромота при ранении
+    const limpPhase = gaitPhase + 0.24 * woundedBlend * Math.sin(gaitPhase);
+    const injuredSign = woundedPartId.endsWith("L") ? -1 : (woundedPartId.endsWith("R") ? 1 : 0);
+    const limpDrop = woundedBlend * (0.045 * Math.max(0, Math.sin(limpPhase)) + (injuredSign !== 0 ? 0.025 : 0));
+    const bounce = Math.abs(Math.sin(limpPhase)) * lerp(0.044, 0.028, woundedBlend) - limpDrop;
+
+    const legWoundHunch = isLegWound ? 0.24 * woundedBlend : 0;
+    const clutchDirSign = clutchSide === "R" ? -1 : 1;
+
+    const runPelvisPos = new V(
+        rootX,
+        1.015 + bounce - 0.075 * woundedBlend - flinch * 0.055,
+        Math.sin(limpPhase) * 0.018 * (1 + woundedBlend * 0.8)
+    );
+    const runPelvisQ = rotationEuler(
+        Math.cos(limpPhase) * (0.035 + 0.05 * woundedBlend) + flinch * painDirZ * 0.20,
+        Math.sin(limpPhase) * 0.095 * (1 - 0.25 * woundedBlend),
+        -.035 - 0.12 * woundedBlend - legWoundHunch * 0.4 + flinch * painDirX * 0.22
+    );
 
     const runTorsoQ = rotationEuler(
-        flinch * painDirZ * 0.25,
-        isWounded ? (clutchSide === "R" ? -0.18 : 0.18) : 0,
-        -.145 + (isWounded ? -0.26 : 0) + flinch * painDirX * 0.28
+        -Math.cos(limpPhase) * 0.03 + flinch * painDirZ * 0.28,
+        -Math.sin(limpPhase) * 0.11 + 0.22 * clutchDirSign * clutchBlend * (1 - crawlBlend),
+        -.145 - 0.32 * woundedBlend - legWoundHunch + flinch * painDirX * 0.34
     );
 
     const runHeadQ = rotationEuler(
         0,
-        isWounded ? Math.sin(t * 7) * 0.08 : 0,
-        -.05 + (isWounded ? 0.14 : 0) + flinch * 0.32
+        Math.sin(t * 5.2) * 0.08 * woundedBlend,
+        -.05 + 0.16 * woundedBlend + flinch * 0.36
     );
 
-    // ---- Поза ползания (когда crawlBlend > 0) ----
-    const crawlCycle = t * 4.4;
-    const crawlPelvisPos = new V(rootX, 0.24 + Math.abs(Math.sin(crawlCycle)) * 0.025, 0);
-    const crawlPelvisQ = rotationEuler(0, 0, -1.32);
-    const crawlTorsoQ = rotationEuler(Math.sin(crawlCycle) * 0.08, 0, -1.26);
-    const crawlHeadQ = rotationEuler(0, Math.sin(crawlCycle * 0.5) * 0.12, -0.58);
+    // ---- Поза ползания ----
+    const crawlPelvisPos = new V(
+        rootX,
+        0.225 + Math.abs(Math.sin(crawlPhase)) * 0.022,
+        Math.sin(crawlPhase) * 0.025
+    );
+    const crawlPelvisQ = rotationEuler(
+        Math.sin(crawlPhase) * 0.14,
+        Math.cos(crawlPhase) * 0.08,
+        -1.34
+    );
+    const crawlTorsoQ = rotationEuler(
+        Math.sin(crawlPhase) * 0.16,
+        Math.cos(crawlPhase) * 0.10,
+        -1.26
+    );
+    const crawlHeadQ = rotationEuler(
+        0,
+        Math.sin(crawlPhase * 0.5) * 0.14,
+        -0.56
+    );
 
     const pelvisPos = runPelvisPos.lerp(crawlPelvisPos, crawlBlend);
     const pelvisQ = runPelvisQ.slerp(crawlPelvisQ, crawlBlend);
@@ -14305,63 +14354,21 @@ function updateLivePose(t, dt = 0) {
     const headPos = offset(neck, headQ, 0, .17, 0);
     setPose(parts.head, headPos, headQ, dt);
 
+    // Сначала обновляем ноги, чтобы при попадании в ногу IK видел её точное положение в этом кадре
     for (let i = 0; i < 2; i++) {
         const side = i === 0 ? "L" : "R";
         const sign = i === 0 ? -1 : 1;
-        const phase = cycle + i * Math.PI;
-        const isClutching = (isWounded || isCrawling) && side === clutchSide;
+        const phase = limpPhase + i * Math.PI;
 
-        // Руки: бег / держание раны / ползание
-        let armQ, forearmQ;
-        if (isCrawling) {
-            if (isClutching && !woundedPartId.startsWith("thigh") && !woundedPartId.startsWith("shin")) {
-                // Одна рука держит рану, вторая тянет тело
-                const clutch = getWoundClutchAngles(sign, woundedPartId);
-                armQ = clutch.armQ;
-                forearmQ = clutch.forearmQ;
-            } else {
-                // Рука тянет тело вперёд по полу
-                const cPhase = crawlCycle + i * Math.PI;
-                const reach = -1.95 + Math.sin(cPhase) * 0.65;
-                const elbow = reach + 0.85 + Math.max(0, Math.cos(cPhase)) * 0.45;
-                armQ = rotationEuler(-sign * 0.12, 0, reach);
-                forearmQ = rotationEuler(-sign * 0.10, 0, elbow);
-            }
-        } else if (isClutching) {
-            const clutch = getWoundClutchAngles(sign, woundedPartId);
-            // Лёгкая дрожь от боли
-            const tremor = Math.sin(t * 16) * 0.03;
-            armQ = clutch.armQ.clone().multiply(rotationZ(tremor));
-            forearmQ = clutch.forearmQ;
-        } else {
-            const armAmp = isWounded ? 0.52 : 0.72;
-            const armAngle = -.13 - Math.sin(phase) * armAmp;
-            armQ = rotationZ(armAngle);
-            forearmQ = rotationZ(armAngle + .96 + Math.cos(phase) * .12);
-        }
-
-        const shoulder = offset(torsoPos, torsoQ, 0, .178, sign * .289);
-        const upperArm = offset(shoulder, armQ, 0, -.15, 0);
-        setPose(parts["upperArm" + side], upperArm, armQ, dt);
-
-        const elbow = offset(upperArm, armQ, 0, -.15, 0);
-        const forearm = offset(elbow, forearmQ, 0, -.1425, 0);
-        setPose(parts["forearm" + side], forearm, forearmQ, dt);
-
-        const wrist = offset(forearm, forearmQ, 0, -.1425, 0);
-        const handPos = offset(wrist, forearmQ, 0, -.08, 0);
-        setPose(parts["hand" + side], handPos, forearmQ, dt);
-
-        // Ноги: бег / хромота / волочение при ползании
-        const isLegHit = isWounded && (woundedPartId === "thigh" + side || woundedPartId === "shin" + side);
-        const legScale = isLegHit ? 0.42 : (isWounded ? 0.78 : 1.0);
-        const runThighAngle = Math.sin(phase) * .69 * legScale;
-        const runKneeBend = (.14 + Math.max(0, Math.cos(phase)) * .97) * legScale;
+        const isThisLegHit = isWoundedOrCrawl && (woundedPartId === "thigh" + side || woundedPartId === "shin" + side || woundedPartId === "foot" + side);
+        const legAmp = isThisLegHit ? lerp(1.0, 0.44, woundedBlend) : lerp(1.0, 0.82, woundedBlend);
+        const runThighAngle = Math.sin(phase) * .69 * legAmp - (isThisLegHit ? 0.14 * woundedBlend : 0);
+        const runKneeBend = (.14 + Math.max(0, Math.cos(phase)) * .97) * legAmp + (isThisLegHit ? 0.20 * woundedBlend : 0);
         const runShinAngle = runThighAngle - runKneeBend;
 
-        const cLegPhase = crawlCycle + i * Math.PI;
-        const crawlThighAngle = -1.48 + Math.sin(cLegPhase) * 0.18;
-        const crawlShinAngle = crawlThighAngle - (0.22 + Math.max(0, Math.cos(cLegPhase)) * 0.34);
+        const cLegPhase = crawlPhase + i * Math.PI;
+        const crawlThighAngle = -1.48 + Math.sin(cLegPhase) * 0.20 * (isThisLegHit ? 0.35 : 1.0);
+        const crawlShinAngle = crawlThighAngle - (0.24 + Math.max(0, Math.cos(cLegPhase)) * 0.38);
 
         const thighQ = rotationZ(runThighAngle).slerp(rotationZ(crawlThighAngle), crawlBlend);
         const shinQ = rotationZ(runShinAngle).slerp(rotationZ(crawlShinAngle), crawlBlend);
@@ -14375,10 +14382,64 @@ function updateLivePose(t, dt = 0) {
         setPose(parts["shin" + side], shinPos, shinQ, dt);
 
         const ankle = offset(shinPos, shinQ, 0, -.2075, 0);
-        const runFootAngle = clamp(runShinAngle * .22, -.25, .25);
+        const runFootAngle = clamp(runShinAngle * .22, -.28, .28);
         const footQ = rotationZ(lerp(runFootAngle, -0.95, crawlBlend));
         const footPos = offset(ankle, footQ, .065, -.028, 0);
         setPose(parts["foot" + side], footPos, footQ, dt);
+    }
+
+    // Точная мировая позиция раны на поражённой части тела (для IK)
+    let woundWorldTarget = null;
+    if (clutchBlend > 0.01 && parts[woundedPartId]) {
+        const wp = parts[woundedPartId];
+        woundWorldTarget = woundLocalPos.clone()
+            .addScaledVector(woundLocalNorm, 0.032)
+            .applyQuaternion(wp.group.quaternion)
+            .add(wp.group.position);
+    }
+
+    // Теперь обновляем руки (обычный бег / ползание / плавный переход в IK к месту раны)
+    for (let i = 0; i < 2; i++) {
+        const side = i === 0 ? "L" : "R";
+        const sign = i === 0 ? -1 : 1;
+        const phase = limpPhase + i * Math.PI;
+
+        const armAmp = lerp(0.72, 0.48, woundedBlend);
+        const armAngle = -.13 - Math.sin(phase) * armAmp;
+        const runArmQ = rotationEuler(0, 0, armAngle);
+        const runForearmQ = rotationEuler(0, 0, armAngle + .96 + Math.cos(phase) * .15);
+
+        const cArmPhase = crawlPhase + i * Math.PI;
+        const reach = -1.92 + Math.sin(cArmPhase) * 0.68;
+        const elbow = reach + 0.88 + Math.max(0, Math.cos(cArmPhase)) * 0.48;
+        const crawlArmQ = rotationEuler(-sign * 0.14, 0, reach);
+        const crawlForearmQ = rotationEuler(-sign * 0.12, 0, elbow);
+
+        let armQ = runArmQ.slerp(crawlArmQ, crawlBlend);
+        let forearmQ = runForearmQ.slerp(crawlForearmQ, crawlBlend);
+
+        const shoulder = offset(torsoPos, torsoQ, 0, .178, sign * .289);
+
+        if (side === clutchSide && clutchBlend > 0.01 && woundWorldTarget) {
+            const pole = new V(-0.22, -0.52, sign * 0.88).applyQuaternion(torsoQ).normalize();
+            const ik = solveArmIK(shoulder, woundWorldTarget, 0.30, 0.32, pole);
+            const tremor = rotationZ(Math.sin(t * 17) * 0.025 * clutchBlend);
+            armQ = armQ.clone().slerp(ik.armQ.multiply(tremor), clutchBlend);
+            forearmQ = forearmQ.clone().slerp(ik.forearmQ, clutchBlend);
+        }
+
+        const upperArm = offset(shoulder, armQ, 0, -.15, 0);
+        setPose(parts["upperArm" + side], upperArm, armQ, dt);
+
+        const elbowPos = offset(upperArm, armQ, 0, -.15, 0);
+        const forearm = offset(elbowPos, forearmQ, 0, -.1425, 0);
+        setPose(parts["forearm" + side], forearm, forearmQ, dt);
+
+        const wrist = offset(forearm, forearmQ, 0, -.1425, 0);
+        const handLag = Math.sin(phase - 0.5) * 0.12 * (1 - crawlBlend);
+        const handQ = forearmQ.clone().multiply(rotationZ(handLag));
+        const handPos = offset(wrist, handQ, 0, -.08, 0);
+        setPose(parts["hand" + side], handPos, handQ, dt);
     }
 
     // Приподнимаем манекен, чтобы стопы/колени/руки не проваливались под пол
@@ -14516,34 +14577,48 @@ function activateRagdoll(lethalHit = null) {
         body.wakeUp();
     }
 
-    // Эффектный подброс всего тела вверх и отбрасывание при смертельном попадании
+    // Эффектный подброс вверх ТОЛЬКО если манекен бежал/стоял на ногах; если полз — прижимает к полу
     if (lethalHit) {
-        const { part, hitPoint, rayDir, isHead } = lethalHit;
-        const upVel = isHead ? 5.2 : 4.5;
-        const knockVel = isHead ? 4.2 : 3.6;
-
-        for (let i = 0; i < allParts.length; i++) {
-            const b = allParts[i].body;
-            b.velocity.x += rayDir.x * knockVel;
-            b.velocity.y = Math.max(b.velocity.y, 0) + upVel;
-            b.velocity.z += rayDir.z * knockVel;
-        }
-
-        // Дополнительный резкий удар именно в точку попадания
+        const { part, hitPoint, rayDir, isHead, wasCrawling } = lethalHit;
         const massScale = clamp(part.mass / 6.0, 0.8, 2.0);
-        const imp = new CV(
-            rayDir.x * 3.8 * massScale,
-            2.4 * massScale,
-            rayDir.z * 3.8 * massScale
-        );
-        part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
 
-        // Закручивающий момент для зрелищного полёта
-        parts.torso.body.angularVelocity.set(
-            random(-3.2, 3.2),
-            random(-3.2, 3.2),
-            -rayDir.x * 4.8
-        );
+        if (!wasCrawling) {
+            const upVel = isHead ? 5.0 : 4.3;
+            const knockVel = isHead ? 4.0 : 3.5;
+
+            for (let i = 0; i < allParts.length; i++) {
+                const b = allParts[i].body;
+                b.velocity.x += rayDir.x * knockVel;
+                b.velocity.y = Math.max(b.velocity.y, 0) + upVel;
+                b.velocity.z += rayDir.z * knockVel;
+            }
+
+            const imp = new CV(
+                rayDir.x * 3.8 * massScale,
+                2.4 * massScale,
+                rayDir.z * 3.8 * massScale
+            );
+            part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
+
+            parts.torso.body.angularVelocity.set(
+                random(-3.0, 3.0),
+                random(-3.0, 3.0),
+                -rayDir.x * 4.6
+            );
+        } else {
+            for (let i = 0; i < allParts.length; i++) {
+                const b = allParts[i].body;
+                b.velocity.x += rayDir.x * 1.4;
+                b.velocity.y = Math.min(b.velocity.y, 0.25) + 0.35;
+                b.velocity.z += rayDir.z * 1.4;
+            }
+            const imp = new CV(
+                rayDir.x * 2.6 * massScale,
+                0.4 * massScale,
+                rayDir.z * 2.6 * massScale
+            );
+            part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
+        }
     }
 
     accumulator = 0;
@@ -15502,19 +15577,25 @@ function shootAt(x, y) {
                 : raycaster.ray.direction.clone().negate();
 
             if (state !== STATE.DEAD) {
+                const wasCrawling = state === STATE.CRAWLING || crawlBlend > 0.45;
                 if (isHead) {
                     applyPartDamage(part, hit.point, normal, raycaster.ray.direction);
-                    activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead: true });
+                    activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead: true, wasCrawling });
                     if (autoZoom) cinematicTime = CONFIG.killcamDuration;
                     notify("ГОЛОВА • КРИТ");
                 } else {
                     bodyHits++;
                     woundedPartId = part.id;
-                    if (part.id.endsWith("L")) clutchSide = "R";
-                    else if (part.id.endsWith("R")) clutchSide = "L";
+                    part.group.updateMatrixWorld(true);
+                    _invM.copy(part.group.matrixWorld).invert();
+                    woundLocalPos.copy(hit.point).applyMatrix4(_invM);
+                    woundLocalNorm.copy(normal).transformDirection(_invM).normalize();
+
+                    if (part.id.endsWith("L")) clutchSide = (part.id.startsWith("thigh") || part.id.startsWith("shin") || part.id.startsWith("foot")) ? "L" : "R";
+                    else if (part.id.endsWith("R")) clutchSide = (part.id.startsWith("thigh") || part.id.startsWith("shin") || part.id.startsWith("foot")) ? "R" : "L";
                     else clutchSide = hit.point.z >= parts.torso.group.position.z ? "R" : "L";
 
-                    painTimer = 0.75;
+                    painTimer = 0.85;
                     painDirX = clamp(raycaster.ray.direction.x, -1, 1);
                     painDirZ = clamp(raycaster.ray.direction.z, -1, 1);
 
@@ -15527,7 +15608,7 @@ function shootAt(x, y) {
                         state = STATE.CRAWLING;
                         notify(`ПОЛЗЁТ • ${part.label} (2/${CONFIG.maxBodyHits})`);
                     } else {
-                        activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead: false });
+                        activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead: false, wasCrawling });
                         if (autoZoom) cinematicTime = CONFIG.killcamDuration;
                         notify(`УБИТ • ${part.label}`);
                     }
@@ -15575,7 +15656,15 @@ function resetGame() {
     runTime = 0;
     bodyHits = 0;
     painTimer = 0;
+    woundedPartId = "torso";
+    woundLocalPos.set(0.14, 0.02, 0);
+    woundLocalNorm.set(1, 0, 0);
+    woundedBlend = 0;
     crawlBlend = 0;
+    clutchBlend = 0;
+    gaitPhase = 0;
+    crawlPhase = 0;
+    currentMoveSpeed = CONFIG.runSpeed;
     dripTimer = 0;
     poolTimer = 0;
     accumulator = 0;
@@ -15707,14 +15796,17 @@ function animate(now) {
             runTime += simDt;
             if (painTimer > 0) painTimer = Math.max(0, painTimer - simDt);
 
-            let moveSpeed = CONFIG.runSpeed;
-            if (state === STATE.WOUNDED) moveSpeed = CONFIG.woundedSpeed;
-            else if (state === STATE.CRAWLING) {
-                // Пульсирующая скорость при ползании (подтягивается руками)
-                moveSpeed = CONFIG.crawlSpeed * (0.55 + 0.65 * Math.max(0, Math.sin(runTime * 4.4)));
-            }
+            gaitPhase += simDt * lerp(9.0, 5.4, woundedBlend);
+            crawlPhase += simDt * 4.2;
 
-            rootX += moveSpeed * simDt;
+            let targetMoveSpeed = CONFIG.runSpeed;
+            if (state === STATE.WOUNDED) targetMoveSpeed = CONFIG.woundedSpeed;
+            else if (state === STATE.CRAWLING) {
+                targetMoveSpeed = CONFIG.crawlSpeed * (0.50 + 0.72 * Math.max(0, Math.sin(crawlPhase)));
+            }
+            currentMoveSpeed = lerp(currentMoveSpeed, targetMoveSpeed, smooth(5.5, simDt));
+
+            rootX += currentMoveSpeed * simDt;
             if (rootX > 9) rootX = -9;
             updateLivePose(runTime, Math.max(simDt, .0001));
         } else {
