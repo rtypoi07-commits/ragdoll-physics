@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14171a">
-<title>TEST BAY 04 // IMPACT PHYSICS</title>
+<meta name="theme-color" content="#F2F2F0">
+<title>RAGDOLL — Impact Physics</title>
 
 <style>
 :root {
-    --bg: #14171a;
-    --panel: rgba(20, 23, 26, 0.88);
-    --ink: #eceee9;
-    --muted: #8b939c;
-    --line: rgba(236, 238, 233, 0.18);
-    --amber: #eab308;
-    --accent: #e04f26;
-    --mono: "JetBrains Mono", "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    --bg: #F2F2F0;
+    --panel: #E5E5E2;
+    --panel-hover: #DCDCD8;
+    --ink: #1C1C1E;
+    --muted: #6E6E73;
+    --border: #C8C8C4;
+    --accent: #D94826;
+    --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-top: env(safe-area-inset-top, 0px);
 }
@@ -33,26 +34,15 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #c8ccc6;
+    background: var(--bg);
     overscroll-behavior: none;
     touch-action: none;
     color: var(--ink);
-    font-family: var(--mono);
+    font-family: var(--font-sans);
 }
 
 #game { position: fixed; inset: 0; }
 #game canvas { display: block; touch-action: none; }
-
-/* Subtle sensor film-grain overlay */
-#grain {
-    position: fixed;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    opacity: 0.045;
-    background-repeat: repeat;
-    mix-blend-mode: overlay;
-}
 
 #hud {
     position: fixed;
@@ -61,39 +51,29 @@ html, body {
     pointer-events: none;
 }
 
-#vignette {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at center, transparent 58%, rgba(16, 18, 20, 0.22) 100%);
-    transition: opacity 0.25s ease;
-}
-
 #slowVignette {
     position: absolute;
     inset: 0;
     opacity: 0;
-    background:
-        radial-gradient(ellipse at center, transparent 42%, rgba(12, 18, 24, 0.58) 100%),
-        repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
-    transition: opacity 0.28s ease;
+    background: radial-gradient(ellipse at center, transparent 48%, rgba(28, 28, 30, 0.34) 100%);
+    transition: opacity 0.25s ease;
 }
 
 #scope {
     position: absolute;
     inset: 0;
     opacity: 0;
-    background: radial-gradient(circle closest-side, transparent 66%, rgba(10, 12, 14, 0.25) 82%, rgba(10, 12, 14, 0.78) 100%);
-    transition: opacity 0.18s ease;
+    background: radial-gradient(circle closest-side, transparent 66%, rgba(28, 28, 30, 0.18) 82%, rgba(28, 28, 30, 0.68) 100%);
+    transition: opacity 0.16s ease;
 }
 
 #flash {
     position: absolute;
     inset: 0;
-    background: #fff1d6;
+    background: #FFFFFF;
     opacity: 0;
 }
 
-/* Technical Blueprint Header */
 #header {
     position: absolute;
     top: calc(var(--safe-top) + 12px);
@@ -105,65 +85,84 @@ html, body {
     gap: 10px;
 }
 
-.bayTag {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--amber);
-    padding: 8px 12px;
-    border-radius: 2px;
+.leftHud {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: auto;
 }
 
-.bayTitle {
-    font-size: clamp(12px, 3.2vw, 14px);
+.brandBox {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 7px 11px;
+}
+
+.brand {
+    font-family: var(--font-mono);
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 1.6px;
+    letter-spacing: 1.4px;
     color: var(--ink);
 }
-.bayTitle span { color: var(--amber); }
 
-.baySub {
-    margin-top: 4px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.version {
+    margin-top: 2px;
+    font-family: var(--font-mono);
     font-size: 9px;
-    letter-spacing: 1.1px;
+    letter-spacing: 1px;
     color: var(--muted);
 }
 
-.integrityBar {
+.modelSwitch {
     display: inline-flex;
-    gap: 3px;
-    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
 }
-.integrityPip {
-    width: 12px;
-    height: 5px;
-    background: var(--amber);
-    border: 1px solid rgba(255,255,255,0.2);
-    transition: background 0.15s, opacity 0.15s;
+
+.modelBtn {
+    flex: none;
+    height: 28px;
+    padding: 0 10px;
+    border: none;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    flex-direction: row;
 }
-.integrityPip.lost {
-    background: rgba(224, 79, 38, 0.22);
-    border-color: rgba(224, 79, 38, 0.45);
+.modelBtn:last-child { border-right: none; }
+.modelBtn:hover { background: var(--panel-hover); color: var(--ink); }
+.modelBtn.active {
+    background: var(--ink);
+    color: var(--bg);
 }
 
 #stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(54px, 1fr));
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 2px;
+    grid-template-columns: repeat(3, minmax(56px, 1fr));
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
 }
 .stat {
     padding: 7px 10px;
     text-align: right;
-    border-left: 1px solid var(--line);
+    border-left: 1px solid var(--border);
 }
 .stat:first-child { border-left: none; }
 .stat b {
     display: block;
     color: var(--ink);
+    font-family: var(--font-mono);
     font-size: 14px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -172,46 +171,32 @@ html, body {
     display: block;
     margin-top: 2px;
     color: var(--muted);
+    font-family: var(--font-mono);
     font-size: 8px;
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
 }
 
 #notification {
     position: absolute;
-    top: calc(var(--safe-top) + 74px);
+    top: calc(var(--safe-top) + 92px);
     left: max(12px, env(safe-area-inset-left));
+    font-family: var(--font-mono);
     font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.3px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--ink);
     padding: 6px 10px;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
-    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--ink);
+    background: var(--bg);
     border-radius: 2px;
     opacity: 0;
     transition: opacity 0.12s;
 }
 
-#mode {
-    position: absolute;
-    top: calc(var(--safe-top) + 108px);
-    left: max(12px, env(safe-area-inset-left));
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--amber);
-    letter-spacing: 1.6px;
-    background: var(--panel);
-    padding: 3px 7px;
-    border: 1px solid var(--line);
-    border-radius: 2px;
-    opacity: 0;
-    transition: opacity 0.15s;
-}
-#mode:not(:empty) { opacity: 1; }
-
 #controls {
     position: absolute;
-    bottom: calc(var(--safe-bottom) + 14px);
+    bottom: calc(var(--safe-bottom) + 12px);
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     display: flex;
@@ -221,39 +206,39 @@ html, body {
     pointer-events: auto;
 }
 
-button {
+button.ctrl {
     position: relative;
     flex: 1;
-    max-width: 98px;
+    max-width: 96px;
     min-width: 0;
-    height: 54px;
-    border-radius: 2px;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    height: 52px;
+    border-radius: 3px;
+    background: var(--bg);
+    border: 1px solid var(--border);
     color: var(--ink);
-    font-family: var(--mono);
+    font-family: var(--font-mono);
     font-size: clamp(8px, 2vw, 9.5px);
     font-weight: 600;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 4px;
     touch-action: manipulation;
-    transition: background 0.12s, border-color 0.12s, transform 0.08s, color 0.12s;
+    transition: background 0.1s, border-color 0.1s, color 0.1s, transform 0.06s;
     cursor: pointer;
 }
-button svg {
-    width: 17px;
-    height: 17px;
+button.ctrl svg {
+    width: 16px;
+    height: 16px;
     stroke: currentColor;
     fill: none;
     stroke-width: 1.75;
     stroke-linecap: square;
     stroke-linejoin: miter;
 }
-button .kbd {
+button.ctrl .kbd {
     position: absolute;
     top: 3px;
     right: 4px;
@@ -261,57 +246,45 @@ button .kbd {
     color: var(--muted);
     letter-spacing: 0.4px;
 }
-button:hover {
-    background: rgba(34, 39, 44, 0.96);
-    border-color: rgba(236, 238, 233, 0.45);
+button.ctrl:hover {
+    background: var(--panel);
+    border-color: #A6A6A0;
 }
-button:active {
+button.ctrl:active {
     transform: translateY(1px);
-    background: rgba(45, 50, 56, 0.98);
+    background: var(--panel-hover);
 }
-button.active {
-    border-color: var(--amber);
-    background: rgba(234, 179, 8, 0.16);
-    color: #fff;
+button.ctrl.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
 }
-button.active svg { stroke: var(--amber); }
-button.active::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: var(--amber);
-}
-#reset {
-    border-color: rgba(224, 79, 38, 0.55);
-}
-#reset:hover {
-    border-color: var(--accent);
-    background: rgba(224, 79, 38, 0.22);
+button.ctrl.active .kbd {
+    color: #A8A8AE;
 }
 
 #hint {
     position: absolute;
-    bottom: calc(var(--safe-bottom) + 78px);
+    bottom: calc(var(--safe-bottom) + 74px);
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
     max-width: 92%;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 2px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
     color: var(--ink);
+    font-family: var(--font-mono);
     font-size: 10px;
-    letter-spacing: 1.1px;
-    padding: 7px 12px;
+    letter-spacing: 0.6px;
+    padding: 6px 12px;
     text-align: center;
-    transition: opacity 0.3s;
+    transition: opacity 0.25s;
 }
 
 #aimCanvas { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 
+/* Чистый загрузочный экран в стиле первой версии на серо-белом фоне */
 #loader {
     position: fixed;
     inset: 0;
@@ -319,134 +292,122 @@ button.active::before {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    background: #14171a;
+    background: var(--bg);
     z-index: 20;
     text-align: center;
-    padding: 25px;
-    font-family: var(--mono);
-}
-#loader .rigId {
-    font-size: 10px;
-    letter-spacing: 3px;
-    color: var(--amber);
-    margin-bottom: 10px;
+    padding: 24px;
 }
 #loader h1 {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: 4px;
+    font-family: var(--font-sans);
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 3px;
     color: var(--ink);
 }
-#loader h1 span { color: var(--amber); }
 #loaderText {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     margin-top: 12px;
-    max-width: 440px;
-    line-height: 1.5;
+    max-width: 420px;
+    line-height: 1.45;
     word-break: break-word;
 }
 .loadingLine {
     margin-top: 18px;
-    width: 200px;
+    width: 180px;
     height: 2px;
-    background: #272c32;
+    background: var(--border);
     overflow: hidden;
+    border-radius: 2px;
 }
 .loadingLine::after {
     display: block;
     content: "";
     width: 64px;
     height: 100%;
-    background: var(--amber);
+    background: var(--ink);
     animation: loading 0.9s infinite ease-in-out alternate;
 }
 @keyframes loading {
     from { transform: translateX(0); }
-    to { transform: translateX(136px); }
+    to { transform: translateX(116px); }
 }
 
 @media (max-width: 520px) {
-    button .kbd { display: none; }
+    button.ctrl .kbd { display: none; }
     .stat { padding: 6px 7px; }
     .stat b { font-size: 12px; }
 }
 @media (max-height: 500px) {
     #header { top: calc(var(--safe-top) + 6px); }
     #controls { bottom: calc(var(--safe-bottom) + 6px); }
-    button { height: 44px; }
-    #hint { bottom: calc(var(--safe-bottom) + 58px); }
+    button.ctrl { height: 42px; }
+    #hint { bottom: calc(var(--safe-bottom) + 56px); }
 }
 </style>
 </head>
 <body>
 
 <div id="game"></div>
-<canvas id="grain"></canvas>
 
 <div id="loader">
-    <div class="rigId">TEST BAY 04 // CALIBRATION RIG</div>
-    <h1>IMPACT<span>LAB</span></h1>
-    <div id="loaderText">INITIALIZING SOLVER &amp; TELEMETRY...</div>
+    <h1>RAGDOLL</h1>
+    <div id="loaderText">Загрузка физического движка...</div>
     <div class="loadingLine"></div>
 </div>
 
 <div id="hud">
-    <div id="vignette"></div>
     <div id="slowVignette"></div>
     <div id="scope"></div>
     <div id="flash"></div>
 
     <div id="header">
-        <div class="bayTag">
-            <div class="bayTitle">TEST BAY <span>04</span> // IMPACT LAB</div>
-            <div class="baySub">
-                <span id="stateLabel">RUN</span>
-                <span>RIG INTEGRITY</span>
-                <span class="integrityBar" id="integrityBar">
-                    <span class="integrityPip"></span>
-                    <span class="integrityPip"></span>
-                    <span class="integrityPip"></span>
-                </span>
+        <div class="leftHud">
+            <div class="brandBox">
+                <div class="brand">RAGDOLL</div>
+                <div class="version">IMPACT LAB</div>
+            </div>
+            <div class="modelSwitch" role="group" aria-label="Выбор модели">
+                <button id="btnHuman" class="modelBtn active" type="button">ЧЕЛОВЕК</button>
+                <button id="btnRobot" class="modelBtn" type="button">РОБОТ</button>
             </div>
         </div>
         <div id="stats">
-            <div class="stat"><b id="hits">0</b><small>HITS</small></div>
-            <div class="stat"><b id="shots">0</b><small>SHOTS</small></div>
-            <div class="stat"><b id="speed">1.0×</b><small>TIME</small></div>
+            <div class="stat"><b id="hits">0</b><small>ПОПАЛ</small></div>
+            <div class="stat"><b id="shots">0</b><small>ВЫСТРЕЛЫ</small></div>
+            <div class="stat"><b id="speed">1.0×</b><small>ВРЕМЯ</small></div>
         </div>
     </div>
 
     <div id="notification"></div>
-    <div id="mode"></div>
 
-    <div id="hint">CLICK / TAP TARGET TO FIRE &nbsp;·&nbsp; [SHIFT] SLOW-MO &nbsp;·&nbsp; [SPACE] PAUSE &nbsp;·&nbsp; [R] RESET</div>
+    <div id="hint">Коснись манекена, чтобы выстрелить</div>
 
     <div id="controls">
-        <button id="slow" title="Slow Motion (Shift)">
+        <button id="slow" class="ctrl" type="button" title="Замедление (Shift)">
             <span class="kbd">SHIFT</span>
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-            <span>SLOW-MO</span>
+            <span>ЗАМЕДЛ.</span>
         </button>
-        <button id="aim" title="Precision Optics">
+        <button id="aim" class="ctrl" type="button" title="Прицел (ADS)">
             <span class="kbd">ADS</span>
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
-            <span>OPTICS</span>
+            <span>ПРИЦЕЛ</span>
         </button>
-        <button id="zoom" class="active" title="Killcam Follow">
+        <button id="zoom" class="ctrl active" type="button" title="Автозум (CAM)">
             <span class="kbd">CAM</span>
             <svg viewBox="0 0 24 24"><path d="M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>FOLLOW</span>
+            <span>АВТОЗУМ</span>
         </button>
-        <button id="pause" title="Pause (Space)">
+        <button id="pause" class="ctrl" type="button" title="Пауза (Space)">
             <span class="kbd">SPACE</span>
             <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
-            <span>PAUSE</span>
+            <span>ПАУЗА</span>
         </button>
-        <button id="reset" title="Reset Rig (R)">
+        <button id="reset" class="ctrl" type="button" title="Заново (R)">
             <span class="kbd">R</span>
             <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
-            <span>RESET</span>
+            <span>ЗАНОВО</span>
         </button>
     </div>
 </div>
@@ -458,20 +419,20 @@ function setLoaderError(message) {
     const loader = document.getElementById("loader");
     const textEl = document.getElementById("loaderText");
     if (loader && loader.style.display !== "none" && textEl) {
-        textEl.textContent = "FAULT: " + (message || "unknown error");
+        textEl.textContent = "Ошибка: " + (message || "неизвестная ошибка загрузки");
     }
 }
 
 window.__STAGE = "init";
 window.addEventListener("error", (event) => {
-    const info = [`[${window.__STAGE || "?"}]`, event?.error?.message || event?.message || "script fault"];
+    const info = [`[${window.__STAGE || "?"}]`, event?.error?.message || event?.message || "ошибка скрипта"];
     if (event?.lineno) info.push(`L${event.lineno}:${event.colno || 0}`);
     setLoaderError(info.join(" | "));
 });
 
 window.addEventListener("unhandledrejection", (event) => {
     const reason = event?.reason;
-    setLoaderError(reason?.message || (typeof reason === "string" ? reason : "promise fault"));
+    setLoaderError(reason?.message || (typeof reason === "string" ? reason : "ошибка промиса"));
 });
 </script>
 <script>
@@ -13691,7 +13652,7 @@ const CANNON = window.CANNON;
 const RoundedBoxGeometry = window.RoundedBoxGeometry;
 
 // ============================================
-// ОБЩИЕ НАСТРОЙКИ И СОСТОЯНИЯ
+// НАСТРОЙКИ И СОСТОЯНИЯ
 // ============================================
 
 const V = THREE.Vector3;
@@ -13713,61 +13674,56 @@ const _invM = new THREE.Matrix4();
 const random = (a, b) => a + Math.random() * (b - a);
 const smooth = (speed, dt) => 1 - Math.exp(-speed * dt);
 
-const STATE = {
-    RUNNING: "running",
-    WOUNDED: "wounded",
-    CRAWLING: "crawling",
-    DEAD: "dead"
+const MODEL_PRESETS = {
+    human: {
+        id: "human",
+        label: "ЧЕЛОВЕК",
+        massScale: 1.0,
+        linearDamping: 0.38,
+        angularDamping: 0.84,
+        jointStiffness: 1.2e4,
+        jointRelaxation: 12,
+        restitution: 0.0,
+        friction: 0.85
+    },
+    robot: {
+        id: "robot",
+        label: "РОБОТ",
+        massScale: 1.48,
+        linearDamping: 0.24,
+        angularDamping: 0.68,
+        jointStiffness: 2.2e4,
+        jointRelaxation: 9,
+        restitution: 0.04,
+        friction: 0.72
+    }
 };
 
 const CONFIG = {
-    runSpeed: 2.35,
-    woundedSpeed: 0.95,
-    crawlSpeed: 0.52,
-    maxBodyHits: 3,
     physicsStep: 1 / 120,
     maxSimDt: 1 / 30,
     maxPhysicsSteps: 8,
-    maxParticles: 240,
-    maxMist: 60,
-    maxSmoke: 48,
-    maxShards: 70,
-    maxStains: 96,
-    maxWoundDecals: 32,
+    maxParticles: 160,
+    maxSmoke: 40,
+    maxShards: 64,
+    maxStains: 64,
+    maxWoundDecals: 30,
     maxSparks: 64,
-    slowSpeed: .18,
-    killcamSpeed: .28,
-    killcamDuration: 1.75,
+    slowSpeed: 0.18,
+    killcamSpeed: 0.30,
+    killcamDuration: 1.65,
     maxPixelRatio: 1.75,
     gravity: -9.81
 };
 
-let state = STATE.RUNNING;
+let currentModel = "human";
+let isIdle = true;
 let paused = false;
 let slowMotion = false;
 let aiming = false;
 let autoZoom = true;
 
-let runTime = 0;
-let rootX = -2;
-
-let bodyHits = 0;
-let painTimer = 0;
-let painDirX = -1;
-let painDirZ = 0;
-let woundedPartId = "torso";
-let woundLocalPos = new V(0.14, 0.02, 0);
-let woundLocalNorm = new V(1, 0, 0);
-let clutchSide = "R";
-let woundedBlend = 0;
-let crawlBlend = 0;
-let clutchBlend = 0;
-let gaitPhase = 0;
-let crawlPhase = 0;
-let currentMoveSpeed = CONFIG.runSpeed;
-let dripTimer = 0;
-let poolTimer = 0;
-
+let idleTime = 0;
 let hits = 0;
 let shots = 0;
 
@@ -13785,8 +13741,8 @@ let currentSpeed = 1;
 let width = innerWidth;
 let height = innerHeight;
 
-let aimX = width * .5;
-let aimY = height * .48;
+let aimX = width * 0.5;
+let aimY = height * 0.48;
 
 let markerTime = 0;
 let markerHead = false;
@@ -13802,39 +13758,14 @@ let aimAnimation = 0;
 let lastShot = -Infinity;
 
 // ============================================
-// ЛЁГКИЙ ШУМ / ЗЕРНИСТОСТЬ СЕНСОРА
-// ============================================
-
-(function initGrain() {
-    const gc = $("grain");
-    if (!gc) return;
-    const size = 128;
-    gc.width = size;
-    gc.height = size;
-    const ctx = gc.getContext("2d");
-    const img = ctx.createImageData(size, size);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-        const v = (Math.random() * 255) | 0;
-        d[i] = d[i + 1] = d[i + 2] = v;
-        d[i + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    const url = gc.toDataURL();
-    gc.style.backgroundImage = `url(${url})`;
-    gc.width = 1;
-    gc.height = 1;
-})();
-
-// ============================================
-// THREE.JS — ИНДУСТРИАЛЬНЫЙ ПОЛИГОН TEST BAY 04
+// THREE.JS — ИНДУСТРИАЛЬНЫЙ ПОЛИГОН
 // ============================================
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc8ccc6);
-scene.fog = new THREE.FogExp2(0xc8ccc6, .014);
+scene.background = new THREE.Color(0xD8D8D4);
+scene.fog = new THREE.FogExp2(0xD8D8D4, 0.014);
 
-const camera = new THREE.PerspectiveCamera(44, width / height, .035, 150);
+const camera = new THREE.PerspectiveCamera(44, width / height, 0.035, 150);
 
 function createWebGLRenderer() {
     const attempts = [
@@ -13852,7 +13783,7 @@ function createWebGLRenderer() {
     if (ctx) {
         return new THREE.WebGLRenderer({ canvas: c, context: ctx, antialias: false, alpha: false });
     }
-    throw new Error("WebGL disabled in this Preview sandbox. Open in Safari or desktop browser.");
+    throw new Error("WebGL отключён в этом окне. Откройте файл в Safari или обычном браузере.");
 }
 const renderer = createWebGLRenderer();
 
@@ -13861,13 +13792,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, CONFIG.maxPixelRatio));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.06;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.autoClear = false;
 
 $("game").appendChild(renderer.domElement);
 
-// Студийная лабораторная IBL-карта отражений
 function createEnvironmentMap() {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -13875,19 +13805,12 @@ function createEnvironmentMap() {
     const c = canvas.getContext("2d");
 
     const grad = c.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0.0, "#eef2f4");
-    grad.addColorStop(0.45, "#d8dcd7");
-    grad.addColorStop(0.52, "#bfc4be");
-    grad.addColorStop(0.65, "#8b8f8b");
-    grad.addColorStop(1.0, "#4e5255");
+    grad.addColorStop(0.0, "#F5F5F3");
+    grad.addColorStop(0.48, "#DCDCD7");
+    grad.addColorStop(0.54, "#C4C4BF");
+    grad.addColorStop(1.0, "#6E6E73");
     c.fillStyle = grad;
     c.fillRect(0, 0, 256, 128);
-
-    // Потолочные софтбоксы лаборатории
-    c.fillStyle = "rgba(255, 252, 245, 0.92)";
-    c.fillRect(28, 12, 54, 14);
-    c.fillRect(110, 12, 54, 14);
-    c.fillRect(188, 12, 46, 14);
 
     const equirect = new THREE.CanvasTexture(canvas);
     equirect.mapping = THREE.EquirectangularReflectionMapping;
@@ -13903,32 +13826,32 @@ function createEnvironmentMap() {
 
 const { envMap } = createEnvironmentMap();
 scene.environment = envMap;
-scene.environmentIntensity = 0.78;
+scene.environmentIntensity = 0.72;
 
 // ============================================
-// ОСВЕЩЕНИЕ (ЖЁСТКИЕ ТЕНИ НА ПОЛУ)
+// ОСВЕЩЕНИЕ
 // ============================================
 
-scene.add(new THREE.HemisphereLight(0xf3f6f8, 0x8e918c, 1.35));
+scene.add(new THREE.HemisphereLight(0xF7F7F5, 0x9C9C96, 1.4));
 
-const sun = new THREE.DirectionalLight(0xfff6e8, 2.85);
-sun.position.set(5.5, 11, 6);
+const sun = new THREE.DirectionalLight(0xFFFDF8, 2.5);
+sun.position.set(5, 11, 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, {
-    left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, near: .5, far: 30
+    left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, near: 0.5, far: 30
 });
-sun.shadow.bias = -.0002;
-sun.shadow.normalBias = .015;
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.015;
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 scene.add(sun.target);
 
 // ============================================
-// ВСПОМОГАТЕЛЬНОЕ И МАТЕРИАЛЫ
+// МАТЕРИАЛЫ И ОКРУЖЕНИЕ
 // ============================================
 
-function material(color, roughness = .65, metalness = .1) {
+function material(color, roughness = 0.65, metalness = 0.1) {
     return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
@@ -13949,49 +13872,25 @@ function box(parent, x, y, z, w, h, d, mat, radius = 0) {
     return object;
 }
 
-// Материалы манекена краш-теста (жёлто-чёрный контраст + стальные шарниры)
-const dummyYellow = material(0xe8b923, .42, .12);
-const dummyCharcoal = material(0x1f2328, .58, .22);
-const jointSteel = material(0x889199, .26, .84);
-const rubber = material(0x282b2f, .86, .06);
-const visorMat = material(0x11161b, .14, .78);
-const accentOrange = material(0xe04f26, .45, .15);
-
-const labConcrete = material(0xc4c7c1, .92, .02);
-const labSteel = material(0x3a4046, .42, .68);
-const hazardYellow = material(0xeab308, .55, .08);
-
+const labConcrete = material(0xCCCCCA, 0.92, 0.02);
+const labSteel = material(0x46484C, 0.45, 0.65);
 const environment = [];
-
-// ============================================
-// ПРОЦЕДУРНАЯ СЕТКА ПОЛА И КАЛИБРОВОЧНАЯ СТЕНА
-// ============================================
 
 function createLabFloorTextures() {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 512;
     const c = canvas.getContext("2d");
 
-    const bump = document.createElement("canvas");
-    bump.width = bump.height = 512;
-    const bc = bump.getContext("2d");
-
-    c.fillStyle = "#c8cbc5";
+    c.fillStyle = "#D4D4D0";
     c.fillRect(0, 0, 512, 512);
-    bc.fillStyle = "#808080";
-    bc.fillRect(0, 0, 512, 512);
 
-    for (let i = 0; i < 24000; i++) {
-        const tone = random(155, 220);
-        const x = random(0, 512), y = random(0, 512), sz = random(.5, 2.2);
-        c.fillStyle = `rgba(${tone},${tone},${tone},.22)`;
-        c.fillRect(x, y, sz, sz);
-        bc.fillStyle = `rgba(${tone},${tone},${tone},.20)`;
-        bc.fillRect(x, y, sz, sz);
+    for (let i = 0; i < 16000; i++) {
+        const tone = random(185, 232);
+        c.fillStyle = `rgba(${tone},${tone},${tone},0.22)`;
+        c.fillRect(random(0, 512), random(0, 512), random(0.5, 2), random(0.5, 2));
     }
 
-    // Метрическая сетка 1м x 1м (тайл = 2м x 2м)
-    c.strokeStyle = "rgba(45, 52, 58, 0.28)";
+    c.strokeStyle = "rgba(28, 28, 30, 0.16)";
     c.lineWidth = 2;
     c.strokeRect(0, 0, 512, 512);
     c.beginPath();
@@ -13999,30 +13898,11 @@ function createLabFloorTextures() {
     c.moveTo(0, 256); c.lineTo(512, 256);
     c.stroke();
 
-    // Подсетка 0.5м
-    c.strokeStyle = "rgba(45, 52, 58, 0.10)";
-    c.lineWidth = 1;
-    for (let p = 128; p < 512; p += 256) {
-        c.beginPath();
-        c.moveTo(p, 0); c.lineTo(p, 512);
-        c.moveTo(0, p); c.lineTo(512, p);
-        c.stroke();
-    }
-
-    bc.strokeStyle = "#454545";
-    bc.lineWidth = 3;
-    bc.strokeRect(0, 0, 512, 512);
-
     const map = new THREE.CanvasTexture(canvas);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(48, 28);
+    map.repeat.set(40, 24);
     map.colorSpace = THREE.SRGBColorSpace;
-
-    const bumpMap = new THREE.CanvasTexture(bump);
-    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-    bumpMap.repeat.set(48, 28);
-
-    return { map, bumpMap };
+    return map;
 }
 
 function createCalibrationWallTexture() {
@@ -14032,28 +13912,18 @@ function createCalibrationWallTexture() {
     canvas.height = h;
     const c = canvas.getContext("2d");
 
-    // Светло-бетонная лабораторная стена
-    c.fillStyle = "#d2d5cf";
+    c.fillStyle = "#DFDFDB";
     c.fillRect(0, 0, w, h);
 
-    // Лёгкая фактура панелей
-    for (let i = 0; i < 18000; i++) {
-        const t = random(185, 230);
-        c.fillStyle = `rgba(${t},${t},${t},.18)`;
-        c.fillRect(random(0, w), random(0, h), random(1, 3), random(1, 3));
-    }
-
-    // 100м стена -> 20м на тайл (repeat X = 5) -> 512px высота = 5.2м
     const pxPerMeterY = h / 5.2;
     const pxPerMeterX = w / 20;
 
-    // Горизонтальная разметка высоты (0.5M .. 4.5M)
-    c.font = "bold 16px monospace";
+    c.font = "bold 15px monospace";
     c.textAlign = "left";
     for (let m = 0.5; m <= 4.5; m += 0.5) {
         const y = h - m * pxPerMeterY;
         const isWhole = Math.abs(m - Math.round(m)) < 0.01;
-        c.strokeStyle = isWhole ? "rgba(30, 35, 40, 0.38)" : "rgba(30, 35, 40, 0.14)";
+        c.strokeStyle = isWhole ? "rgba(28, 28, 30, 0.28)" : "rgba(28, 28, 30, 0.10)";
         c.lineWidth = isWhole ? 2 : 1;
         c.beginPath();
         c.moveTo(0, y);
@@ -14061,48 +13931,21 @@ function createCalibrationWallTexture() {
         c.stroke();
 
         if (isWhole) {
-            c.fillStyle = "rgba(30, 35, 40, 0.62)";
+            c.fillStyle = "rgba(28, 28, 30, 0.45)";
             for (let mx = 1; mx < 20; mx += 4) {
                 c.fillText(`${m.toFixed(1)}M`, mx * pxPerMeterX + 8, y - 6);
             }
         }
     }
 
-    // Вертикальные линии разметки (каждые 2м)
     for (let mx = 0; mx <= 20; mx += 2) {
         const x = mx * pxPerMeterX;
-        c.strokeStyle = mx % 4 === 0 ? "rgba(30, 35, 40, 0.32)" : "rgba(30, 35, 40, 0.12)";
+        c.strokeStyle = mx % 4 === 0 ? "rgba(28, 28, 30, 0.22)" : "rgba(28, 28, 30, 0.08)";
         c.lineWidth = mx % 4 === 0 ? 2 : 1;
         c.beginPath();
         c.moveTo(x, 0);
         c.lineTo(x, h);
         c.stroke();
-    }
-
-    // Технические трафареты на стене
-    c.fillStyle = "rgba(25, 29, 33, 0.72)";
-    c.font = "900 52px monospace";
-    c.fillText("TEST BAY 04", 120, 148);
-    c.fillText("TEST BAY 04", 1144, 148);
-
-    c.fillStyle = "rgba(224, 79, 38, 0.85)";
-    c.font = "bold 20px monospace";
-    c.fillText("IMPACT CALIBRATION ZONE  //  G = 9.81 M/S²", 122, 180);
-    c.fillText("HIGH-SPEED TELEMETRY  //  G = 9.81 M/S²", 1146, 180);
-
-    // Жёлто-чёрная полоса безопасности вдоль пола
-    const stripeH = 26;
-    c.fillStyle = "#eab308";
-    c.fillRect(0, h - stripeH, w, stripeH);
-    c.fillStyle = "#181b1e";
-    for (let sx = -stripeH; sx < w + stripeH; sx += 36) {
-        c.beginPath();
-        c.moveTo(sx, h);
-        c.lineTo(sx + 18, h);
-        c.lineTo(sx + 18 + stripeH, h - stripeH);
-        c.lineTo(sx + stripeH, h - stripeH);
-        c.closePath();
-        c.fill();
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -14113,15 +13956,12 @@ function createCalibrationWallTexture() {
     return tex;
 }
 
-const floorTex = createLabFloorTextures();
 const ground = mesh(
     new THREE.PlaneGeometry(112, 64),
     new THREE.MeshStandardMaterial({
-        map: floorTex.map,
-        bumpMap: floorTex.bumpMap,
-        bumpScale: .018,
-        roughness: .88,
-        metalness: .04
+        map: createLabFloorTextures(),
+        roughness: 0.90,
+        metalness: 0.02
     })
 );
 ground.rotation.x = -Math.PI / 2;
@@ -14129,39 +13969,33 @@ ground.castShadow = false;
 ground.userData.surface = "concrete";
 environment.push(ground);
 
-const WALL_Z = -5.6;
-const wallMat = new THREE.MeshStandardMaterial({
+const WALL_Z = -5.4;
+const wall = box(scene, 0, 2.6, WALL_Z - 0.2, 100, 5.2, 0.4, new THREE.MeshStandardMaterial({
     map: createCalibrationWallTexture(),
-    roughness: .88,
-    metalness: .03
-});
-const wall = box(scene, 0, 2.6, WALL_Z - .2, 100, 5.2, .4, wallMat);
+    roughness: 0.90,
+    metalness: 0.02
+}));
 wall.userData.surface = "concrete";
 environment.push(wall);
-box(scene, 0, 5.24, WALL_Z, 100, .16, .65, labSteel);
+box(scene, 0, 5.24, WALL_Z, 100, 0.14, 0.60, labSteel);
 
-// Колонны и барьеры полигона
 for (let i = -48; i <= 48; i += 4) {
-    const column = box(scene, i, 2.55, WALL_Z + .08, .22, 5.1, .22, labSteel);
+    const column = box(scene, i, 2.55, WALL_Z + 0.08, 0.20, 5.1, 0.20, labSteel);
     column.userData.surface = "metal";
     environment.push(column);
-    // Метка дистанции на полу
-    box(scene, i, .006, 1.85, .04, .01, .45, hazardYellow);
-    box(scene, i, .006, -1.85, .04, .01, .45, hazardYellow);
 }
 
 for (let i = -30; i <= 30; i += 10) {
-    const crate = box(scene, i, .5, -4.35, 1.15, 1, 1.15, labSteel, .02);
+    const crate = box(scene, i, 0.5, -4.15, 1.1, 1.0, 1.1, labSteel, 0.02);
     crate.userData.surface = "metal";
     environment.push(crate);
-    box(scene, i, .55, -4.35, 1.17, .11, 1.17, hazardYellow);
-    const smallCrate = box(scene, i + 1.55, .34, -4.6, .82, .68, .82, labConcrete, .02);
+    const smallCrate = box(scene, i + 1.5, 0.34, -4.4, 0.8, 0.68, 0.8, labConcrete, 0.02);
     smallCrate.userData.surface = "concrete";
     environment.push(smallCrate);
 }
 
 // =========================================================
-// ФИЗИКА CANNON-ES (СТАБИЛИЗИРОВАННАЯ + ЛИМИТЫ СУСТАВОВ)
+// ФИЗИКА CANNON-ES
 // =========================================================
 
 const world = new CANNON.World({
@@ -14173,7 +14007,7 @@ world.solver.iterations = 26;
 world.solver.tolerance = 1e-4;
 world.broadphase = new CANNON.SAPBroadphase(world);
 
-world.defaultContactMaterial.friction = 0.74;
+world.defaultContactMaterial.friction = 0.78;
 world.defaultContactMaterial.restitution = 0.0;
 world.defaultContactMaterial.contactEquationStiffness = 1e6;
 world.defaultContactMaterial.contactEquationRelaxation = 8;
@@ -14187,7 +14021,7 @@ const staticBodies = [];
 const bodyPhysicsMaterial = new CANNON.Material("body");
 const floorPhysicsMaterial = new CANNON.Material("floor");
 
-world.addContactMaterial(new CANNON.ContactMaterial(
+const floorContactMat = new CANNON.ContactMaterial(
     bodyPhysicsMaterial, floorPhysicsMaterial,
     {
         friction: 0.85,
@@ -14197,7 +14031,8 @@ world.addContactMaterial(new CANNON.ContactMaterial(
         frictionEquationStiffness: 1.3e6,
         frictionEquationRelaxation: 7
     }
-));
+);
+world.addContactMaterial(floorContactMat);
 
 world.addContactMaterial(new CANNON.ContactMaterial(
     bodyPhysicsMaterial, bodyPhysicsMaterial,
@@ -14237,62 +14072,23 @@ function staticBox(x, y, z, w, h, d) {
 }
 
 staticBox(0, 2.6, WALL_Z - 0.2, 100, 5.2, 0.4);
-
 for (let i = -30; i <= 30; i += 10) {
-    staticBox(i, 0.5, -4.35, 1.15, 1, 1.15);
-    staticBox(i + 1.55, 0.34, -4.6, 0.82, 0.68, 0.82);
+    staticBox(i, 0.5, -4.15, 1.1, 1.0, 1.1);
+    staticBox(i + 1.5, 0.34, -4.4, 0.8, 0.68, 0.8);
 }
 
 // ============================================
-// МАНЕКЕН КРАШ-ТЕСТА (ДЕТАЛИ + ШАРНИРЫ + МАРКИРОВКА)
+// МАНЕКЕН: МОДЕЛИ ЧЕЛОВЕК И РОБОТ
 // ============================================
 
-function createTargetMarkerTexture() {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const ctx = c.getContext("2d");
-    ctx.translate(64, 64);
+const humanShellMat = material(0xE8E8E4, 0.62, 0.05);
+const humanJointMat = material(0x3A3D42, 0.55, 0.25);
+const humanShoeMat = material(0x282A2E, 0.85, 0.05);
 
-    ctx.fillStyle = "#181b1e";
-    ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = "#eab308";
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 54, 0, Math.PI / 2); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 54, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
-
-    ctx.fillStyle = "#181b1e";
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 54, Math.PI / 2, Math.PI); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 54, Math.PI * 1.5, Math.PI * 2); ctx.closePath(); ctx.fill();
-
-    ctx.strokeStyle = "#eab308";
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-}
-
-const targetMarkerTex = createTargetMarkerTexture();
-const targetMarkerMat = new THREE.MeshStandardMaterial({
-    map: targetMarkerTex,
-    transparent: true,
-    roughness: 0.45,
-    metalness: 0.1,
-    polygonOffset: true,
-    polygonOffsetFactor: -1
-});
-const markerPlaneGeo = new THREE.PlaneGeometry(1, 1);
-
-function addTargetDecal(part, x, y, z, nx, ny, nz, size) {
-    const m = new THREE.Mesh(markerPlaneGeo, targetMarkerMat);
-    m.position.set(x, y, z);
-    m.quaternion.setFromUnitVectors(Z_AXIS, new V(nx, ny, nz).normalize());
-    m.scale.set(size, size, 1);
-    m.userData.part = part;
-    part.group.add(m);
-    targets.push(m);
-}
+const robotArmorMat = material(0x9EA4AB, 0.32, 0.72);
+const robotDarkMat = material(0x24282E, 0.42, 0.68);
+const robotJointMat = material(0x50565E, 0.25, 0.88);
+const robotVisorMat = material(0x14191F, 0.12, 0.82);
 
 const parts = {};
 const allParts = [];
@@ -14300,7 +14096,7 @@ const targets = [];
 const physicalJoints = [];
 let lastClankTime = 0;
 
-function createPart(id, label, engTag, mass, dimensions, baseMaterial, shape = "box") {
+function createPart(id, label, baseMass, dimensions, shape = "box") {
     const [w, h, d] = dimensions;
     const group = new THREE.Group();
     scene.add(group);
@@ -14308,25 +14104,25 @@ function createPart(id, label, engTag, mass, dimensions, baseMaterial, shape = "
     const index = allParts.length;
     const groupBit = GROUP_PART_BASE << index;
 
-    const partMaterial = baseMaterial.clone();
+    const partMaterial = humanShellMat.clone();
     let geometry, physicalShape;
 
     if (shape === "sphere") {
         geometry = new THREE.SphereGeometry(w / 2, 24, 18);
         physicalShape = new CANNON.Sphere(w / 2);
     } else {
-        geometry = new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.27);
+        geometry = new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.28);
         physicalShape = new CANNON.Box(new CV(w / 2, h / 2, d / 2));
     }
 
     const visual = mesh(geometry, partMaterial, group);
 
     const body = new CANNON.Body({
-        mass,
+        mass: baseMass,
         type: CANNON.Body.KINEMATIC,
         material: bodyPhysicsMaterial,
-        linearDamping: 0.30,
-        angularDamping: 0.78,
+        linearDamping: 0.38,
+        angularDamping: 0.84,
         allowSleep: true,
         sleepSpeedLimit: 0.25,
         sleepTimeLimit: 0.45,
@@ -14335,16 +14131,15 @@ function createPart(id, label, engTag, mass, dimensions, baseMaterial, shape = "
     });
     body.addShape(physicalShape);
 
-    // Процедурный металлический лязг при ударе о пол / ящики
     if (id === "pelvis" || id === "torso" || id === "head" || id === "shinL" || id === "shinR") {
         body.addEventListener("collide", (ev) => {
-            if (state !== STATE.DEAD) return;
+            if (isIdle) return;
             const relV = Math.abs(ev.contact.getImpactVelocityAlongNormal());
             if (relV > 1.7) {
                 const nowMs = performance.now();
                 if (nowMs - lastClankTime > 85) {
                     lastClankTime = nowMs;
-                    playClankSound(relV, currentSpeed);
+                    playFloorImpactSound(relV, currentSpeed);
                 }
             }
         });
@@ -14353,7 +14148,7 @@ function createPart(id, label, engTag, mass, dimensions, baseMaterial, shape = "
     world.addBody(body);
 
     const part = {
-        id, label, engTag, mass, dimensions,
+        id, label, baseMass, mass: baseMass, dimensions,
         group, visual, body,
         groupBit,
         ragdollMask: 0,
@@ -14361,6 +14156,8 @@ function createPart(id, label, engTag, mass, dimensions, baseMaterial, shape = "
         lastHitTime: -Infinity,
         material: partMaterial,
         originalColor: partMaterial.color.clone(),
+        humanDetails: [],
+        robotDetails: [],
         lastPos: new V(),
         lastQuat: new Q(),
         runVelocity: new V(),
@@ -14378,17 +14175,17 @@ function createPart(id, label, engTag, mass, dimensions, baseMaterial, shape = "
     return part;
 }
 
-createPart("pelvis", "ТАЗ", "PELVIS", 11, [0.30, 0.22, 0.355], dummyCharcoal);
-createPart("torso", "КОРПУС", "TORSO", 24, [0.32, 0.48, 0.40], dummyYellow);
-createPart("head", "ГОЛОВА", "HEAD", 5, [0.315, 0.315, 0.315], dummyYellow, "sphere");
+createPart("pelvis", "ТАЗ", 10, [0.29, 0.21, 0.34]);
+createPart("torso", "КОРПУС", 22, [0.31, 0.47, 0.39]);
+createPart("head", "ГОЛОВА", 4.8, [0.31, 0.31, 0.31], "sphere");
 
 for (const side of ["L", "R"]) {
-    createPart("upperArm" + side, "ПЛЕЧО", "UPPER_ARM_" + side, 2.8, [0.155, 0.30, 0.15], dummyYellow);
-    createPart("forearm" + side, "ПРЕДПЛЕЧЬЕ", "FOREARM_" + side, 1.8, [0.133, 0.285, 0.13], dummyCharcoal);
-    createPart("hand" + side, "КИСТЬ", "HAND_" + side, 0.65, [0.135, 0.16, 0.115], rubber);
-    createPart("thigh" + side, "БЕДРО", "THIGH_" + side, 7.8, [0.185, 0.42, 0.18], dummyYellow);
-    createPart("shin" + side, "ГОЛЕНЬ", "SHIN_" + side, 4.1, [0.145, 0.415, 0.145], dummyCharcoal);
-    createPart("foot" + side, "СТУПНЯ", "FOOT_" + side, 1.3, [0.275, 0.115, 0.15], rubber);
+    createPart("upperArm" + side, "ПЛЕЧО", 2.6, [0.15, 0.30, 0.15]);
+    createPart("forearm" + side, "ПРЕДПЛЕЧЬЕ", 1.7, [0.13, 0.285, 0.13]);
+    createPart("hand" + side, "КИСТЬ", 0.6, [0.13, 0.155, 0.11]);
+    createPart("thigh" + side, "БЕДРО", 7.4, [0.18, 0.42, 0.18]);
+    createPart("shin" + side, "ГОЛЕНЬ", 3.9, [0.145, 0.415, 0.145]);
+    createPart("foot" + side, "СТУПНЯ", 1.2, [0.27, 0.11, 0.145]);
 }
 
 // ============================================
@@ -14446,67 +14243,108 @@ for (const body of staticBodies) {
 }
 
 // ============================================
-// ДЕТАЛИЗАЦИЯ МАНЕКЕНА И ШАРНИРЫ В СУСТАВАХ
+// ДЕТАЛИЗАЦИЯ МОДЕЛЕЙ (ЧЕЛОВЕК И РОБОТ)
 // ============================================
 
-function registerDetail(part, object) {
-    object.userData.part = part;
-    targets.push(object);
-    return object;
+function addDetail(part, obj, forModel) {
+    obj.userData.part = part;
+    targets.push(obj);
+    if (forModel === "human") part.humanDetails.push(obj);
+    else if (forModel === "robot") part.robotDetails.push(obj);
+    return obj;
 }
 
-function addJointBall(part, x, y, z, r = 0.055) {
-    const s = mesh(new THREE.SphereGeometry(r, 14, 10), jointSteel, part.group);
+function addJointSphere(part, x, y, z, r, mat, forModel) {
+    const s = mesh(new THREE.SphereGeometry(r, 14, 10), mat, part.group);
     s.position.set(x, y, z);
-    registerDetail(part, s);
+    addDetail(part, s, forModel);
 }
 
-// Голова: маска краш-теста, датчики на висках, защитный визор
-const headPart = parts.head;
-registerDetail(headPart, box(headPart.group, .128, .016, 0, .062, .078, .22, visorMat, .02));
-registerDetail(headPart, box(headPart.group, .022, .148, 0, .11, .024, .09, dummyCharcoal, .008));
-registerDetail(headPart, box(headPart.group, .095, -.085, 0, .09, .055, .17, dummyCharcoal, .015));
-addJointBall(headPart, 0, -0.155, 0, 0.055);
+// Детали ЧЕЛОВЕКА (нейтральный серо-белый манекен с чёткими шарнирами)
+addDetail(parts.head, box(parts.head.group, 0.125, 0.015, 0, 0.04, 0.055, 0.18, humanJointMat, 0.01), "human");
+addJointSphere(parts.head, 0, -0.155, 0, 0.052, humanJointMat, "human");
+addDetail(parts.torso, box(parts.torso.group, 0.152, 0.04, 0, 0.018, 0.22, 0.24, humanJointMat, 0.008), "human");
+addJointSphere(parts.torso, 0, -0.225, 0, 0.065, humanJointMat, "human");
 
 for (const sign of [-1, 1]) {
-    const ear = mesh(new THREE.CylinderGeometry(.048, .048, .032, 18), jointSteel, headPart.group);
+    const s = sign < 0 ? "L" : "R";
+    addJointSphere(parts.torso, 0, 0.175, sign * 0.22, 0.058, humanJointMat, "human");
+    addJointSphere(parts.pelvis, 0, -0.085, sign * 0.106, 0.058, humanJointMat, "human");
+    addJointSphere(parts["upperArm" + s], 0, -0.15, 0, 0.046, humanJointMat, "human");
+    addJointSphere(parts["forearm" + s], 0, -0.142, 0, 0.038, humanJointMat, "human");
+    addJointSphere(parts["thigh" + s], 0, -0.21, 0, 0.058, humanJointMat, "human");
+    addJointSphere(parts["shin" + s], 0, -0.207, 0, 0.045, humanJointMat, "human");
+}
+
+// Детали РОБОТА (бронепанели, визор, металлические сочленения)
+addDetail(parts.head, box(parts.head.group, 0.128, 0.018, 0, 0.062, 0.078, 0.225, robotVisorMat, 0.015), "robot");
+addDetail(parts.head, box(parts.head.group, 0.02, 0.148, 0, 0.11, 0.026, 0.095, robotDarkMat, 0.006), "robot");
+addDetail(parts.head, box(parts.head.group, 0.092, -0.085, 0, 0.085, 0.05, 0.175, robotDarkMat, 0.01), "robot");
+addJointSphere(parts.head, 0, -0.155, 0, 0.056, robotJointMat, "robot");
+
+addDetail(parts.torso, box(parts.torso.group, 0.155, 0.04, 0, 0.028, 0.27, 0.30, robotDarkMat, 0.008), "robot");
+addDetail(parts.torso, box(parts.torso.group, -0.155, 0.02, 0, 0.024, 0.28, 0.25, robotDarkMat, 0.008), "robot");
+addJointSphere(parts.torso, 0, -0.225, 0, 0.070, robotJointMat, "robot");
+
+for (const sign of [-1, 1]) {
+    const s = sign < 0 ? "L" : "R";
+    const ear = mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.032, 16), robotJointMat, parts.head.group);
     ear.rotation.x = Math.PI / 2;
-    ear.position.set(-.012, .01, sign * .152);
-    registerDetail(headPart, ear);
-    addTargetDecal(headPart, -.012, .01, sign * .169, 0, 0, sign, 0.082);
+    ear.position.set(-0.012, 0.01, sign * 0.152);
+    addDetail(parts.head, ear, "robot");
+
+    addJointSphere(parts.torso, 0, 0.175, sign * 0.22, 0.064, robotJointMat, "robot");
+    addJointSphere(parts.pelvis, 0, -0.085, sign * 0.106, 0.064, robotJointMat, "robot");
+    addJointSphere(parts["upperArm" + s], 0, -0.15, 0, 0.052, robotJointMat, "robot");
+    addJointSphere(parts["forearm" + s], 0, -0.142, 0, 0.042, robotJointMat, "robot");
+    addJointSphere(parts["thigh" + s], 0, -0.21, 0, 0.064, robotJointMat, "robot");
+    addJointSphere(parts["shin" + s], 0, -0.207, 0, 0.050, robotJointMat, "robot");
+
+    addDetail(parts["upperArm" + s], box(parts["upperArm" + s].group, 0, 0.02, sign * 0.065, 0.12, 0.20, 0.03, robotDarkMat, 0.006), "robot");
+    addDetail(parts["thigh" + s], box(parts["thigh" + s].group, 0, 0.08, 0, 0.19, 0.05, 0.19, robotDarkMat, 0.008), "robot");
+    addDetail(parts["shin" + s], box(parts["shin" + s].group, 0.066, 0.02, 0, 0.024, 0.24, 0.11, robotDarkMat, 0.006), "robot");
 }
 
-// Корпус: грудная пластина датчиков + мишень краш-теста + шарниры плеч
-registerDetail(parts.torso, box(parts.torso.group, .155, .04, 0, .028, .24, .28, dummyCharcoal, .01));
-registerDetail(parts.torso, box(parts.torso.group, -.152, .03, 0, .024, .26, .24, dummyCharcoal, .01));
-addTargetDecal(parts.torso, .171, .06, 0, 1, 0, 0, 0.14);
-addTargetDecal(parts.torso, 0, .06, .203, 0, 0, 1, 0.125);
-addTargetDecal(parts.torso, 0, .06, -.203, 0, 0, -1, 0.125);
-addJointBall(parts.torso, 0, -0.23, 0, 0.068);
+function applyModelPreset(modelId) {
+    currentModel = modelId;
+    const preset = MODEL_PRESETS[modelId];
 
-for (const sign of [-1, 1]) {
-    addJointBall(parts.torso, 0, .178, sign * .225, 0.064);
-    addJointBall(parts.pelvis, 0, -.085, sign * .106, 0.064);
+    floorContactMat.friction = preset.friction;
+    floorContactMat.restitution = preset.restitution;
 
-    const arm = parts["upperArm" + sideName(sign)];
-    const forearm = parts["forearm" + sideName(sign)];
-    const thigh = parts["thigh" + sideName(sign)];
-    const shin = parts["shin" + sideName(sign)];
+    for (let i = 0; i < allParts.length; i++) {
+        const part = allParts[i];
+        part.mass = part.baseMass * preset.massScale;
+        part.body.linearDamping = preset.linearDamping;
+        part.body.angularDamping = preset.angularDamping;
 
-    addJointBall(arm, 0, -.15, 0, 0.052);
-    addJointBall(forearm, 0, -.142, 0, 0.042);
-    addJointBall(thigh, 0, -.21, 0, 0.064);
-    addJointBall(shin, 0, -.207, 0, 0.050);
+        const isRobot = modelId === "robot";
+        for (const obj of part.humanDetails) obj.visible = !isRobot;
+        for (const obj of part.robotDetails) obj.visible = isRobot;
 
-    registerDetail(thigh, box(thigh.group, 0, .10, 0, .19, .042, .185, dummyCharcoal, .01));
-    registerDetail(shin, box(shin.group, .066, .03, 0, .024, .22, .104, dummyYellow, .008));
-    addTargetDecal(thigh, 0, -.13, sign * .092, 0, 0, sign, 0.088);
+        let baseMat;
+        if (isRobot) {
+            if (part.id.startsWith("forearm") || part.id.startsWith("shin") || part.id === "pelvis") baseMat = robotDarkMat;
+            else if (part.id.startsWith("hand") || part.id.startsWith("foot")) baseMat = robotJointMat;
+            else baseMat = robotArmorMat;
+        } else {
+            if (part.id.startsWith("hand") || part.id.startsWith("foot")) baseMat = humanShoeMat;
+            else if (part.id === "pelvis") baseMat = humanJointMat;
+            else baseMat = humanShellMat;
+        }
+
+        part.material.color.copy(baseMat.color);
+        part.material.roughness = baseMat.roughness;
+        part.material.metalness = baseMat.metalness;
+        part.originalColor.copy(baseMat.color);
+    }
+
+    $("btnHuman").classList.toggle("active", modelId === "human");
+    $("btnRobot").classList.toggle("active", modelId === "robot");
 }
-
-function sideName(sign) { return sign < 0 ? "L" : "R"; }
 
 // ============================================
-// ПРОЦЕДУРНЫЕ АНИМАЦИИ + 2-КОСТНЫЙ IK
+// ЖИВАЯ IDLE-ПОЗА (ДЫХАНИЕ И БАЛАНСИРОВКА НА НОГАХ)
 // ============================================
 
 function rotationZ(angle) {
@@ -14524,15 +14362,15 @@ function offset(position, quaternion, x, y, z) {
 function setPose(part, position, quaternion, dt = 0) {
     if (dt > 0) {
         part.runVelocity.copy(position).sub(part.lastPos).multiplyScalar(1 / dt);
-        part.runVelocity.clampLength(0, 5.5);
+        part.runVelocity.clampLength(0, 2.0);
 
         const delta = quaternion.clone().multiply(part.lastQuat.clone().invert());
         if (delta.w < 0) { delta.x *= -1; delta.y *= -1; delta.z *= -1; delta.w *= -1; }
 
         part.runAngular.set(delta.x, delta.y, delta.z).multiplyScalar(2 / dt);
-        part.runAngular.clampLength(0, 7);
+        part.runAngular.clampLength(0, 3.0);
     } else {
-        part.runVelocity.set(CONFIG.runSpeed, 0, 0);
+        part.runVelocity.set(0, 0, 0);
         part.runAngular.set(0, 0, 0);
     }
 
@@ -14550,212 +14388,78 @@ function setPose(part, position, quaternion, dt = 0) {
     body.angularVelocity.setZero();
 }
 
-function solveArmIK(shoulderWorld, targetWorld, L1, L2, poleWorld) {
-    const toTarget = targetWorld.clone().sub(shoulderWorld);
-    const maxReach = L1 + L2 - 0.012;
-    const minReach = Math.abs(L1 - L2) + 0.02;
-    const dist = clamp(toTarget.length(), minReach, maxReach);
-    const dir = toTarget.lengthSq() > 1e-6 ? toTarget.normalize() : new V(0, -1, 0);
+function idlePose(t, dt = 0) {
+    const breath = Math.sin(t * 2.1);
+    const sway = Math.sin(t * 0.95);
+    const micro = Math.sin(t * 1.45);
 
-    const cosAngle = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1);
-    const sinAngle = Math.sqrt(Math.max(0, 1 - cosAngle * cosAngle));
-
-    const bendDir = poleWorld.clone().addScaledVector(dir, -poleWorld.dot(dir));
-    if (bendDir.lengthSq() < 1e-5) bendDir.set(0, -1, 0);
-    bendDir.normalize();
-
-    const elbowWorld = shoulderWorld.clone()
-        .addScaledVector(dir, L1 * cosAngle)
-        .addScaledVector(bendDir, L1 * sinAngle);
-
-    const upperDir = elbowWorld.clone().sub(shoulderWorld).normalize();
-    const forearmDir = targetWorld.clone().sub(elbowWorld);
-    if (forearmDir.lengthSq() < 1e-6) forearmDir.copy(dir);
-    else forearmDir.normalize();
-
-    const armQ = new Q().setFromUnitVectors(new V(0, -1, 0), upperDir);
-    const forearmQ = new Q().setFromUnitVectors(new V(0, -1, 0), forearmDir);
-    return { armQ, forearmQ };
-}
-
-function updateLivePose(t, dt = 0) {
-    const isWoundedOrCrawl = state === STATE.WOUNDED || state === STATE.CRAWLING;
-    const isCrawling = state === STATE.CRAWLING;
-    const isLegWound = woundedPartId.startsWith("thigh") || woundedPartId.startsWith("shin") || woundedPartId.startsWith("foot");
-
-    const bRate = dt > 0 ? smooth(5.8, dt) : 1;
-    const cRate = dt > 0 ? smooth(4.0, dt) : 1;
-    const kRate = dt > 0 ? smooth(8.5, dt) : 1;
-
-    woundedBlend = lerp(woundedBlend, isWoundedOrCrawl ? 1 : 0, bRate);
-    crawlBlend = lerp(crawlBlend, isCrawling ? 1 : 0, cRate);
-    const targetClutch = (isWoundedOrCrawl && !(isCrawling && isLegWound)) ? 1 : 0;
-    clutchBlend = lerp(clutchBlend, targetClutch, kRate);
-
-    const flinch = painTimer > 0 ? Math.pow(Math.sin(clamp(painTimer / 0.85, 0, 1) * Math.PI), 0.75) : 0;
-
-    const limpPhase = gaitPhase + 0.24 * woundedBlend * Math.sin(gaitPhase);
-    const injuredSign = woundedPartId.endsWith("L") ? -1 : (woundedPartId.endsWith("R") ? 1 : 0);
-    const limpDrop = woundedBlend * (0.045 * Math.max(0, Math.sin(limpPhase)) + (injuredSign !== 0 ? 0.025 : 0));
-    const bounce = Math.abs(Math.sin(limpPhase)) * lerp(0.044, 0.028, woundedBlend) - limpDrop;
-
-    const legWoundHunch = isLegWound ? 0.24 * woundedBlend : 0;
-    const clutchDirSign = clutchSide === "R" ? -1 : 1;
-
-    const runPelvisPos = new V(
-        rootX,
-        1.015 + bounce - 0.075 * woundedBlend - flinch * 0.055,
-        Math.sin(limpPhase) * 0.018 * (1 + woundedBlend * 0.8)
-    );
-    const runPelvisQ = rotationEuler(
-        Math.cos(limpPhase) * (0.035 + 0.05 * woundedBlend) + flinch * painDirZ * 0.20,
-        Math.sin(limpPhase) * 0.095 * (1 - 0.25 * woundedBlend),
-        -.035 - 0.12 * woundedBlend - legWoundHunch * 0.4 + flinch * painDirX * 0.22
-    );
-
-    const runTorsoQ = rotationEuler(
-        -Math.cos(limpPhase) * 0.03 + flinch * painDirZ * 0.28,
-        -Math.sin(limpPhase) * 0.11 + 0.22 * clutchDirSign * clutchBlend * (1 - crawlBlend),
-        -.145 - 0.32 * woundedBlend - legWoundHunch + flinch * painDirX * 0.34
-    );
-
-    const runHeadQ = rotationEuler(
-        0,
-        Math.sin(t * 5.2) * 0.08 * woundedBlend,
-        -.05 + 0.16 * woundedBlend + flinch * 0.36
-    );
-
-    const crawlPelvisPos = new V(
-        rootX,
-        0.225 + Math.abs(Math.sin(crawlPhase)) * 0.022,
-        Math.sin(crawlPhase) * 0.025
-    );
-    const crawlPelvisQ = rotationEuler(
-        Math.sin(crawlPhase) * 0.14,
-        Math.cos(crawlPhase) * 0.08,
-        -1.34
-    );
-    const crawlTorsoQ = rotationEuler(
-        Math.sin(crawlPhase) * 0.16,
-        Math.cos(crawlPhase) * 0.10,
-        -1.26
-    );
-    const crawlHeadQ = rotationEuler(
-        0,
-        Math.sin(crawlPhase * 0.5) * 0.14,
-        -0.56
-    );
-
-    const pelvisPos = runPelvisPos.lerp(crawlPelvisPos, crawlBlend);
-    const pelvisQ = runPelvisQ.slerp(crawlPelvisQ, crawlBlend);
+    const pelvisPos = new V(sway * 0.012, 0.985 + breath * 0.006, micro * 0.010);
+    const pelvisQ = rotationEuler(micro * 0.018, sway * 0.035, -0.02 + breath * 0.01);
     setPose(parts.pelvis, pelvisPos, pelvisQ, dt);
 
-    const torsoQ = runTorsoQ.slerp(crawlTorsoQ, crawlBlend);
-    const torsoBase = offset(pelvisPos, pelvisQ, 0, .105, 0);
-    const torsoPos = offset(torsoBase, torsoQ, 0, .24, 0);
+    const torsoQ = rotationEuler(micro * 0.015, -sway * 0.025, -0.04 + breath * 0.024);
+    const torsoBase = offset(pelvisPos, pelvisQ, 0, 0.105, 0);
+    const torsoPos = offset(torsoBase, torsoQ, 0, 0.235, 0);
     setPose(parts.torso, torsoPos, torsoQ, dt);
 
-    const neck = offset(torsoPos, torsoQ, 0, .245, 0);
-    const headQ = runHeadQ.slerp(crawlHeadQ, crawlBlend);
-    const headPos = offset(neck, headQ, 0, .17, 0);
+    const neck = offset(torsoPos, torsoQ, 0, 0.24, 0);
+    const headQ = rotationEuler(0, Math.sin(t * 0.65) * 0.06, -0.02 - breath * 0.015);
+    const headPos = offset(neck, headQ, 0, 0.165, 0);
     setPose(parts.head, headPos, headQ, dt);
 
     for (let i = 0; i < 2; i++) {
         const side = i === 0 ? "L" : "R";
         const sign = i === 0 ? -1 : 1;
-        const phase = limpPhase + i * Math.PI;
 
-        const isThisLegHit = isWoundedOrCrawl && (woundedPartId === "thigh" + side || woundedPartId === "shin" + side || woundedPartId === "foot" + side);
-        const legAmp = isThisLegHit ? lerp(1.0, 0.44, woundedBlend) : lerp(1.0, 0.82, woundedBlend);
-        const runThighAngle = Math.sin(phase) * .69 * legAmp - (isThisLegHit ? 0.14 * woundedBlend : 0);
-        const runKneeBend = (.14 + Math.max(0, Math.cos(phase)) * .97) * legAmp + (isThisLegHit ? 0.20 * woundedBlend : 0);
-        const runShinAngle = runThighAngle - runKneeBend;
+        // Спокойно опущенные руки с лёгким дыхательным движением
+        const armAngle = -0.04 + breath * 0.018 + sign * 0.02;
+        const armQ = rotationEuler(sign * 0.06, 0, armAngle);
+        const forearmQ = rotationEuler(sign * 0.05, 0, armAngle + 0.22 + breath * 0.02);
 
-        const cLegPhase = crawlPhase + i * Math.PI;
-        const crawlThighAngle = -1.48 + Math.sin(cLegPhase) * 0.20 * (isThisLegHit ? 0.35 : 1.0);
-        const crawlShinAngle = crawlThighAngle - (0.24 + Math.max(0, Math.cos(cLegPhase)) * 0.38);
+        const shoulder = offset(torsoPos, torsoQ, 0, 0.175, sign * 0.275);
+        const upperArm = offset(shoulder, armQ, 0, -0.15, 0);
+        setPose(parts["upperArm" + side], upperArm, armQ, dt);
 
-        const thighQ = rotationZ(runThighAngle).slerp(rotationZ(crawlThighAngle), crawlBlend);
-        const shinQ = rotationZ(runShinAngle).slerp(rotationZ(crawlShinAngle), crawlBlend);
+        const elbow = offset(upperArm, armQ, 0, -0.15, 0);
+        const forearm = offset(elbow, forearmQ, 0, -0.1425, 0);
+        setPose(parts["forearm" + side], forearm, forearmQ, dt);
 
-        const hip = offset(pelvisPos, pelvisQ, 0, -.092, sign * .106);
-        const thighPos = offset(hip, thighQ, 0, -.21, 0);
+        const wrist = offset(forearm, forearmQ, 0, -0.1425, 0);
+        const handQ = forearmQ.clone().multiply(rotationZ(-0.06));
+        const handPos = offset(wrist, handQ, 0, -0.078, 0);
+        setPose(parts["hand" + side], handPos, handQ, dt);
+
+        // Устойчивая стойка на ногах
+        const stanceOffset = sign * 0.04;
+        const thighAngle = 0.07 + stanceOffset + sway * 0.015;
+        const kneeBend = 0.12 + breath * 0.01;
+        const shinAngle = thighAngle - kneeBend;
+
+        const thighQ = rotationEuler(sign * -0.03, 0, thighAngle);
+        const shinQ = rotationEuler(sign * -0.02, 0, shinAngle);
+
+        const hip = offset(pelvisPos, pelvisQ, 0, -0.09, sign * 0.106);
+        const thighPos = offset(hip, thighQ, 0, -0.21, 0);
         setPose(parts["thigh" + side], thighPos, thighQ, dt);
 
-        const knee = offset(thighPos, thighQ, 0, -.21, 0);
-        const shinPos = offset(knee, shinQ, 0, -.2075, 0);
+        const knee = offset(thighPos, thighQ, 0, -0.21, 0);
+        const shinPos = offset(knee, shinQ, 0, -0.2075, 0);
         setPose(parts["shin" + side], shinPos, shinQ, dt);
 
-        const ankle = offset(shinPos, shinQ, 0, -.2075, 0);
-        const runFootAngle = clamp(runShinAngle * .22, -.28, .28);
-        const footQ = rotationZ(lerp(runFootAngle, -0.95, crawlBlend));
-        const footPos = offset(ankle, footQ, .065, -.028, 0);
+        const ankle = offset(shinPos, shinQ, 0, -0.2075, 0);
+        const footQ = rotationZ(0.0);
+        const footPos = offset(ankle, footQ, 0.06, -0.028, 0);
         setPose(parts["foot" + side], footPos, footQ, dt);
     }
 
-    let woundWorldTarget = null;
-    if (clutchBlend > 0.01 && parts[woundedPartId]) {
-        const wp = parts[woundedPartId];
-        woundWorldTarget = woundLocalPos.clone()
-            .addScaledVector(woundLocalNorm, 0.032)
-            .applyQuaternion(wp.group.quaternion)
-            .add(wp.group.position);
-    }
-
-    for (let i = 0; i < 2; i++) {
-        const side = i === 0 ? "L" : "R";
-        const sign = i === 0 ? -1 : 1;
-        const phase = limpPhase + i * Math.PI;
-
-        const armAmp = lerp(0.72, 0.48, woundedBlend);
-        const armAngle = -.13 - Math.sin(phase) * armAmp;
-        const runArmQ = rotationEuler(0, 0, armAngle);
-        const runForearmQ = rotationEuler(0, 0, armAngle + .96 + Math.cos(phase) * .15);
-
-        const cArmPhase = crawlPhase + i * Math.PI;
-        const reach = -1.92 + Math.sin(cArmPhase) * 0.68;
-        const elbow = reach + 0.88 + Math.max(0, Math.cos(cArmPhase)) * 0.48;
-        const crawlArmQ = rotationEuler(-sign * 0.14, 0, reach);
-        const crawlForearmQ = rotationEuler(-sign * 0.12, 0, elbow);
-
-        let armQ = runArmQ.slerp(crawlArmQ, crawlBlend);
-        let forearmQ = runForearmQ.slerp(crawlForearmQ, crawlBlend);
-
-        const shoulder = offset(torsoPos, torsoQ, 0, .178, sign * .289);
-
-        if (side === clutchSide && clutchBlend > 0.01 && woundWorldTarget) {
-            const pole = new V(-0.22, -0.52, sign * 0.88).applyQuaternion(torsoQ).normalize();
-            const ik = solveArmIK(shoulder, woundWorldTarget, 0.30, 0.32, pole);
-            const tremor = rotationZ(Math.sin(t * 17) * 0.025 * clutchBlend);
-            armQ = armQ.clone().slerp(ik.armQ.multiply(tremor), clutchBlend);
-            forearmQ = forearmQ.clone().slerp(ik.forearmQ, clutchBlend);
-        }
-
-        const upperArm = offset(shoulder, armQ, 0, -.15, 0);
-        setPose(parts["upperArm" + side], upperArm, armQ, dt);
-
-        const elbowPos = offset(upperArm, armQ, 0, -.15, 0);
-        const forearm = offset(elbowPos, forearmQ, 0, -.1425, 0);
-        setPose(parts["forearm" + side], forearm, forearmQ, dt);
-
-        const wrist = offset(forearm, forearmQ, 0, -.1425, 0);
-        const handLag = Math.sin(phase - 0.5) * 0.12 * (1 - crawlBlend);
-        const handQ = forearmQ.clone().multiply(rotationZ(handLag));
-        const handPos = offset(wrist, handQ, 0, -.08, 0);
-        setPose(parts["hand" + side], handPos, handQ, dt);
-    }
-
+    // Гарантируем ровный контакт стоп с полом
     let lift = 0;
-    for (const partName of ["footL", "footR", "shinL", "shinR", "handL", "handR"]) {
-        const p = parts[partName];
-        const halfH = p.dimensions[1] * 0.5;
-        const halfW = p.dimensions[0] * 0.5;
-        const angle = 2 * Math.atan2(p.group.quaternion.z, p.group.quaternion.w);
-        const bottom = p.group.position.y - Math.abs(Math.cos(angle)) * halfH - Math.abs(Math.sin(angle)) * halfW;
-        lift = Math.max(lift, .006 - bottom);
+    for (const side of ["L", "R"]) {
+        const foot = parts["foot" + side];
+        const bottom = foot.group.position.y - 0.055;
+        lift = Math.max(lift, 0.004 - bottom);
     }
-
-    if (lift > 0) {
+    if (lift !== 0) {
         for (const part of allParts) {
             part.group.position.y += lift;
             part.body.position.y += lift;
@@ -14765,14 +14469,15 @@ function updateLivePose(t, dt = 0) {
 }
 
 // ============================================
-// CONE TWIST CONSTRAINTS (ЖЁСТКИЕ АНАТОМИЧЕСКИЕ ЛИМИТЫ)
+// CONE TWIST CONSTRAINTS (ЛИМИТЫ СУСТАВОВ ДЛЯ ОБЕИХ МОДЕЛЕЙ)
 // ============================================
 
 function cannonVector(array) {
     return new CV(array[0], array[1], array[2]);
 }
 
-function joint(a, b, pivotA, pivotB, angle, twistAngle, axisA = [0, 1, 0], axisB = [0, 1, 0], maxForce = 8000) {
+function joint(a, b, pivotA, pivotB, angle, twistAngle, axisA = [0, 1, 0], axisB = [0, 1, 0], maxForce = 9000) {
+    const preset = MODEL_PRESETS[currentModel];
     const constraint = new CANNON.ConeTwistConstraint(parts[a].body, parts[b].body, {
         pivotA: cannonVector(pivotA),
         pivotB: cannonVector(pivotB),
@@ -14780,13 +14485,13 @@ function joint(a, b, pivotA, pivotB, angle, twistAngle, axisA = [0, 1, 0], axisB
         axisB: cannonVector(axisB),
         angle,
         twistAngle,
-        maxForce,
+        maxForce: maxForce * preset.massScale,
         collideConnected: false
     });
     constraint.collideConnected = false;
 
     for (const equation of constraint.equations) {
-        equation.setSpookParams(1.8e4, 10, CONFIG.physicsStep);
+        equation.setSpookParams(preset.jointStiffness, preset.jointRelaxation, CONFIG.physicsStep);
     }
 
     world.addConstraint(constraint);
@@ -14795,24 +14500,24 @@ function joint(a, b, pivotA, pivotB, angle, twistAngle, axisA = [0, 1, 0], axisB
 }
 
 function createJoints() {
-    joint("pelvis", "torso", [0, 0.105, 0], [0, -0.24, 0], 0.36, 0.26, [0, 1, 0], [0, 1, 0], 11500);
-    joint("torso", "head", [0, 0.245, 0], [0, -0.17, 0], 0.50, 0.42, [0, 1, 0], [0, 1, 0], 7000);
+    joint("pelvis", "torso", [0, 0.105, 0], [0, -0.235, 0], 0.34, 0.24, [0, 1, 0], [0, 1, 0], 11500);
+    joint("torso", "head", [0, 0.24, 0], [0, -0.165, 0], 0.48, 0.38, [0, 1, 0], [0, 1, 0], 7000);
 
     for (let i = 0; i < 2; i++) {
         const side = i === 0 ? "L" : "R";
         const sign = i === 0 ? -1 : 1;
 
-        joint("torso", "upperArm" + side, [0, 0.178, sign * 0.289], [0, 0.15, 0], 1.15, 0.52, [0, 1, 0], [0, 1, 0], 5500);
+        joint("torso", "upperArm" + side, [0, 0.175, sign * 0.275], [0, 0.15, 0], 1.12, 0.48, [0, 1, 0], [0, 1, 0], 5500);
 
         const elbowBias = 0.85;
-        joint("upperArm" + side, "forearm" + side, [0, -0.15, 0], [0, 0.1425, 0], 0.84, 0.18, [0, 1, 0], [Math.sin(elbowBias), Math.cos(elbowBias), 0], 4800);
-        joint("forearm" + side, "hand" + side, [0, -0.1425, 0], [0, 0.08, 0], 0.40, 0.26, [0, 1, 0], [0, 1, 0], 3200);
+        joint("upperArm" + side, "forearm" + side, [0, -0.15, 0], [0, 0.1425, 0], 0.82, 0.16, [0, 1, 0], [Math.sin(elbowBias), Math.cos(elbowBias), 0], 4800);
+        joint("forearm" + side, "hand" + side, [0, -0.1425, 0], [0, 0.078, 0], 0.38, 0.24, [0, 1, 0], [0, 1, 0], 3200);
 
-        joint("pelvis", "thigh" + side, [0, -0.092, sign * 0.106], [0, 0.21, 0], 0.88, 0.32, [0, 1, 0], [0, 1, 0], 9800);
+        joint("pelvis", "thigh" + side, [0, -0.09, sign * 0.106], [0, 0.21, 0], 0.86, 0.30, [0, 1, 0], [0, 1, 0], 9800);
 
         const kneeBias = 0.78;
-        joint("thigh" + side, "shin" + side, [0, -0.21, 0], [0, 0.2075, 0], 0.74, 0.14, [0, 1, 0], [-Math.sin(kneeBias), Math.cos(kneeBias), 0], 8000);
-        joint("shin" + side, "foot" + side, [0, -0.2075, 0], [-0.065, 0.028, 0], 0.62, 0.18, [0, 1, 0], [0, 1, 0], 4200);
+        joint("thigh" + side, "shin" + side, [0, -0.21, 0], [0, 0.2075, 0], 0.72, 0.14, [0, 1, 0], [-Math.sin(kneeBias), Math.cos(kneeBias), 0], 8000);
+        joint("shin" + side, "foot" + side, [0, -0.2075, 0], [-0.06, 0.028, 0], 0.58, 0.16, [0, 1, 0], [0, 1, 0], 4200);
     }
 }
 
@@ -14829,9 +14534,9 @@ function wakeRagdoll() {
     }
 }
 
-function activateRagdoll(lethalHit = null) {
-    if (state === STATE.DEAD) return;
-    state = STATE.DEAD;
+function activateRagdoll(firstHit = null) {
+    if (!isIdle) return;
+    isIdle = false;
     removeJoints();
 
     const savedVel = [];
@@ -14841,16 +14546,8 @@ function activateRagdoll(lethalHit = null) {
         const part = allParts[i];
         const body = part.body;
 
-        savedVel.push(new CV(
-            part.runVelocity.x * 0.75,
-            clamp(part.runVelocity.y * 0.4, -2, 3),
-            part.runVelocity.z * 0.75
-        ));
-        savedAng.push(new CV(
-            part.runAngular.x * 0.2,
-            part.runAngular.y * 0.2,
-            part.runAngular.z * 0.2
-        ));
+        savedVel.push(new CV(part.runVelocity.x * 0.5, part.runVelocity.y * 0.5, part.runVelocity.z * 0.5));
+        savedAng.push(new CV(part.runAngular.x * 0.3, part.runAngular.y * 0.3, part.runAngular.z * 0.3));
 
         body.type = CANNON.Body.DYNAMIC;
         body.mass = part.mass;
@@ -14867,6 +14564,7 @@ function activateRagdoll(lethalHit = null) {
 
     createJoints();
 
+    // Плавный прогрев суставов без гравитации, чтобы переход от стойки к рэгдоллу был без рывка
     const prevGravityY = world.gravity.y;
     world.gravity.y = 0;
     for (let i = 0; i < 2; i++) world.step(CONFIG.physicsStep);
@@ -14879,47 +14577,19 @@ function activateRagdoll(lethalHit = null) {
         body.wakeUp();
     }
 
-    if (lethalHit) {
-        const { part, hitPoint, rayDir, isHead, wasCrawling } = lethalHit;
-        const massScale = clamp(part.mass / 6.0, 0.8, 2.0);
+    // Точечный импульс именно в поражённую кость/точку выстрела
+    if (firstHit) {
+        const { part, hitPoint, rayDir, isHead } = firstHit;
+        const preset = MODEL_PRESETS[currentModel];
+        const strength = (isHead ? 4.4 : 4.0) * preset.massScale;
+        const massFactor = clamp(part.mass / 5.5, 0.75, 2.2);
 
-        if (!wasCrawling) {
-            const upVel = isHead ? 5.0 : 4.3;
-            const knockVel = isHead ? 4.0 : 3.5;
-
-            for (let i = 0; i < allParts.length; i++) {
-                const b = allParts[i].body;
-                b.velocity.x += rayDir.x * knockVel;
-                b.velocity.y = Math.max(b.velocity.y, 0) + upVel;
-                b.velocity.z += rayDir.z * knockVel;
-            }
-
-            const imp = new CV(
-                rayDir.x * 3.8 * massScale,
-                2.4 * massScale,
-                rayDir.z * 3.8 * massScale
-            );
-            part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
-
-            parts.torso.body.angularVelocity.set(
-                random(-3.0, 3.0),
-                random(-3.0, 3.0),
-                -rayDir.x * 4.6
-            );
-        } else {
-            for (let i = 0; i < allParts.length; i++) {
-                const b = allParts[i].body;
-                b.velocity.x += rayDir.x * 1.4;
-                b.velocity.y = Math.min(b.velocity.y, 0.25) + 0.35;
-                b.velocity.z += rayDir.z * 1.4;
-            }
-            const imp = new CV(
-                rayDir.x * 2.6 * massScale,
-                0.4 * massScale,
-                rayDir.z * 2.6 * massScale
-            );
-            part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
-        }
+        const imp = new CV(
+            rayDir.x * strength * massFactor,
+            (rayDir.y * strength + (isHead ? 1.8 : 1.0)) * massFactor,
+            rayDir.z * strength * massFactor
+        );
+        part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
     }
 
     accumulator = 0;
@@ -14973,16 +14643,16 @@ function limitPhysics() {
         const speedSq = vx * vx + vy * vy + vz * vz;
         const spinSq = wx * wx + wy * wy + wz * wz;
 
-        if (speedSq > 144) {
-            const s = 12 / Math.sqrt(speedSq);
+        if (speedSq > 121) {
+            const s = 11 / Math.sqrt(speedSq);
             body.velocity.set(vx * s, vy * s, vz * s);
         }
-        if (spinSq > 256) {
-            const s = 16 / Math.sqrt(spinSq);
+        if (spinSq > 225) {
+            const s = 15 / Math.sqrt(spinSq);
             body.angularVelocity.set(wx * s, wy * s, wz * s);
         }
 
-        if (body.position.y < 0.38 && speedSq < 0.14) {
+        if (body.position.y < 0.36 && speedSq < 0.14) {
             body.velocity.scale(0.84, body.velocity);
             body.angularVelocity.scale(0.72, body.angularVelocity);
         } else {
@@ -15004,17 +14674,17 @@ function limitPhysics() {
 }
 
 // =========================================================
-// ОРУЖИЕ ОТ ПЕРВОГО ЛИЦА И ГИЛЬЗЫ
+// ОРУЖИЕ ОТ ПЕРВОГО ЛИЦА
 // =========================================================
 
 const weaponScene = new THREE.Scene();
 weaponScene.environment = envMap;
-weaponScene.environmentIntensity = 0.80;
+weaponScene.environmentIntensity = 0.72;
 
-const weaponCamera = new THREE.PerspectiveCamera(53, width / height, .01, 8);
+const weaponCamera = new THREE.PerspectiveCamera(53, width / height, 0.01, 8);
 
-weaponScene.add(new THREE.HemisphereLight(0xf3f6f8, 0x62666b, 1.65));
-const weaponLight = new THREE.DirectionalLight(0xfff4e0, 2.4);
+weaponScene.add(new THREE.HemisphereLight(0xF7F7F5, 0x8E8E88, 1.5));
+const weaponLight = new THREE.DirectionalLight(0xFFFDF8, 2.3);
 weaponLight.position.set(2, 4, 3);
 weaponScene.add(weaponLight);
 
@@ -15024,57 +14694,57 @@ weaponScene.add(gun);
 const slide = new THREE.Group();
 gun.add(slide);
 
-const gunFrame = material(0x262c34, .50, .58);
-const gunSteel = material(0x586370, .26, .86);
-const gunDark = material(0x12161b, .54, .48);
-const gunGrip = material(0x202327, .89, .06);
-const sightGreen = new THREE.MeshBasicMaterial({ color: 0xeab308 });
+const gunFrame = material(0x2B2E33, 0.50, 0.55);
+const gunSteel = material(0x585E66, 0.28, 0.85);
+const gunDark = material(0x181A1D, 0.54, 0.45);
+const gunGrip = material(0x232528, 0.88, 0.06);
+const sightDot = new THREE.MeshBasicMaterial({ color: 0xD94826 });
 
-box(gun, 0, .006, -.065, .058, .06, .215, gunFrame, .011);
-const grip = box(gun, 0, -.061, .012, .057, .145, .076, gunGrip, .014);
-grip.rotation.x = -.20;
+box(gun, 0, 0.006, -0.065, 0.058, 0.06, 0.215, gunFrame, 0.011);
+const grip = box(gun, 0, -0.061, 0.012, 0.057, 0.145, 0.076, gunGrip, 0.014);
+grip.rotation.x = -0.20;
 
 for (let i = 0; i < 9; i++) {
-    const rib = box(gun, 0, -.015 - i * .012, .025 + i * .002, .059, .004, .046, gunDark, .001);
-    rib.rotation.x = -.2;
+    const rib = box(gun, 0, -0.015 - i * 0.012, 0.025 + i * 0.002, 0.059, 0.004, 0.046, gunDark, 0.001);
+    rib.rotation.x = -0.2;
 }
 
-box(gun, 0, -.136, .028, .063, .017, .081, gunSteel, .004);
-box(slide, 0, .047, -.076, .062, .058, .249, gunSteel, .009);
-box(slide, 0, .078, -.084, .042, .009, .214, gunDark, .002);
+box(gun, 0, -0.136, 0.028, 0.063, 0.017, 0.081, gunSteel, 0.004);
+box(slide, 0, 0.047, -0.076, 0.062, 0.058, 0.249, gunSteel, 0.009);
+box(slide, 0, 0.078, -0.084, 0.042, 0.009, 0.214, gunDark, 0.002);
 
 for (let i = 0; i < 8; i++) {
     for (const sign of [-1, 1]) {
-        box(slide, sign * .0315, .046, .029 - i * .007, .003, .034, .003, gunDark, .0008);
+        box(slide, sign * 0.0315, 0.046, 0.029 - i * 0.007, 0.003, 0.034, 0.003, gunDark, 0.0008);
     }
 }
 
-const barrel = mesh(new THREE.CylinderGeometry(.016, .016, .205, 24), gunDark, gun);
+const barrel = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.205, 24), gunDark, gun);
 barrel.rotation.x = Math.PI / 2;
-barrel.position.set(0, .047, -.106);
+barrel.position.set(0, 0.047, -0.106);
 
-const barrelRing = mesh(new THREE.CylinderGeometry(.019, .019, .012, 24), gunSteel, gun);
+const barrelRing = mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.012, 24), gunSteel, gun);
 barrelRing.rotation.x = Math.PI / 2;
-barrelRing.position.set(0, .047, -.208);
+barrelRing.position.set(0, 0.047, -0.208);
 
-box(gun, 0, -.039, -.055, .041, .011, .079, gunDark, .004);
-box(gun, 0, -.017, -.09, .041, .05, .011, gunDark, .004);
-const trigger = box(gun, 0, -.015, -.044, .011, .035, .012, gunSteel, .003);
-trigger.rotation.x = -.25;
+box(gun, 0, -0.039, -0.055, 0.041, 0.011, 0.079, gunDark, 0.004);
+box(gun, 0, -0.017, -0.09, 0.041, 0.05, 0.011, gunDark, 0.004);
+const trigger = box(gun, 0, -0.015, -0.044, 0.011, 0.035, 0.012, gunSteel, 0.003);
+trigger.rotation.x = -0.25;
 
-box(slide, 0, .091, .005, .061, .018, .062, gunDark, .005);
+box(slide, 0, 0.091, 0.005, 0.061, 0.018, 0.062, gunDark, 0.005);
 for (const sign of [-1, 1]) {
-    box(slide, sign * .027, .112, .006, .008, .045, .024, gunDark, .003);
+    box(slide, sign * 0.027, 0.112, 0.006, 0.008, 0.045, 0.024, gunDark, 0.003);
 }
-box(slide, 0, .134, .006, .06, .008, .024, gunDark, .003);
+box(slide, 0, 0.134, 0.006, 0.06, 0.008, 0.024, gunDark, 0.003);
 
 const sightGlass = new THREE.MeshPhysicalMaterial({
-    color: 0x64bec2, roughness: .12, transparent: true, opacity: .20, depthWrite: false, side: THREE.DoubleSide
+    color: 0x64bec2, roughness: 0.12, transparent: true, opacity: 0.20, depthWrite: false, side: THREE.DoubleSide
 });
-box(slide, 0, .112, .006, .047, .035, .002, sightGlass);
+box(slide, 0, 0.112, 0.006, 0.047, 0.035, 0.002, sightGlass);
 
-box(slide, 0, .088, -.181, .008, .017, .014, gunDark, .002);
-box(slide, 0, .091, -.173, .005, .005, .003, sightGreen, .001);
+box(slide, 0, 0.088, -0.181, 0.008, 0.017, 0.014, gunDark, 0.002);
+box(slide, 0, 0.091, -0.173, 0.005, 0.005, 0.003, sightDot, 0.001);
 
 function flashTexture() {
     const canvas = document.createElement("canvas");
@@ -15083,9 +14753,9 @@ function flashTexture() {
 
     const gradient = c.createRadialGradient(128, 128, 0, 128, 128, 128);
     gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(.15, "#fff4c4");
-    gradient.addColorStop(.39, "#ffb62e");
-    gradient.addColorStop(.75, "rgba(255,128,0,.12)");
+    gradient.addColorStop(0.15, "#fff4c4");
+    gradient.addColorStop(0.39, "#ffb62e");
+    gradient.addColorStop(0.75, "rgba(255,128,0,0.12)");
     gradient.addColorStop(1, "rgba(255,70,0,0)");
 
     c.fillStyle = gradient;
@@ -15096,7 +14766,7 @@ function flashTexture() {
         c.save();
         c.translate(128, 128);
         c.rotate(random(0, Math.PI * 2));
-        c.fillStyle = "rgba(255,198,95,.65)";
+        c.fillStyle = "rgba(255,198,95,0.65)";
         c.beginPath();
         c.moveTo(-8, 0);
         c.lineTo(0, -random(45, 125));
@@ -15112,22 +14782,22 @@ function flashTexture() {
 const muzzleSprite = new THREE.Sprite(new THREE.SpriteMaterial({
     map: flashTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
 }));
-muzzleSprite.position.set(0, .047, -.245);
-muzzleSprite.scale.setScalar(.23);
+muzzleSprite.position.set(0, 0.047, -0.245);
+muzzleSprite.scale.setScalar(0.22);
 muzzleSprite.visible = false;
 gun.add(muzzleSprite);
 
 const muzzleLight = new THREE.PointLight(0xffa43c, 0, 1.6);
-muzzleLight.position.set(0, .08, -.24);
+muzzleLight.position.set(0, 0.08, -0.24);
 gun.add(muzzleLight);
 
 const casings = [];
-const casingGeometry = new THREE.CylinderGeometry(.0045, .0045, .019, 10);
-const casingMaterial = material(0xd9a84e, .25, .90);
+const casingGeometry = new THREE.CylinderGeometry(0.0045, 0.0045, 0.019, 10);
+const casingMaterial = material(0xd9a84e, 0.25, 0.90);
 
 function spawnCasing() {
     const m = new THREE.Mesh(casingGeometry, casingMaterial);
-    const localPort = new V(.022, .072, -.03);
+    const localPort = new V(0.022, 0.072, -0.03);
     gun.localToWorld(localPort);
     m.position.copy(localPort);
     m.rotation.set(random(0, 3), random(0, 3), random(0, 3));
@@ -15135,7 +14805,7 @@ function spawnCasing() {
 
     casings.push({
         mesh: m,
-        vel: new V(random(.65, 1.15), random(.95, 1.45), random(-.15, .35)),
+        vel: new V(random(0.65, 1.15), random(0.95, 1.45), random(-0.15, 0.35)),
         spin: new V(random(-18, 18), random(-18, 18), random(-18, 18)),
         age: 0
     });
@@ -15153,28 +14823,28 @@ function updateWeapon(dt) {
     const nx = aimX / width * 2 - 1;
     const ny = 1 - aimY / height * 2;
     const portrait = width < height;
-    const baseX = portrait ? .077 : .145;
-    const bob = (state !== STATE.DEAD) && !paused ? Math.sin(weaponTime * 3.1) * .003 : 0;
+    const baseX = portrait ? 0.077 : 0.145;
+    const bob = isIdle && !paused ? Math.sin(weaponTime * 2.1) * 0.002 : 0;
 
-    const targetX = lerp(baseX, .006, aimAnimation) + nx * .034;
-    const targetY = lerp(-.166, -.119, aimAnimation) + ny * .027 + bob;
-    const targetZ = lerp(-.34, -.29, aimAnimation) + recoil * .045;
+    const targetX = lerp(baseX, 0.006, aimAnimation) + nx * 0.034;
+    const targetY = lerp(-0.166, -0.119, aimAnimation) + ny * 0.027 + bob;
+    const targetZ = lerp(-0.34, -0.29, aimAnimation) + recoil * 0.045;
 
     gun.position.x = lerp(gun.position.x, targetX, smooth(12, dt));
     gun.position.y = lerp(gun.position.y, targetY, smooth(12, dt));
     gun.position.z = lerp(gun.position.z, targetZ, smooth(15, dt));
 
-    gun.rotation.x = lerp(gun.rotation.x, .055 + ny * .20 + recoil * .30, smooth(19, dt));
-    gun.rotation.y = lerp(gun.rotation.y, .09 * (1 - aimAnimation) - nx * .29, smooth(13, dt));
-    gun.rotation.z = lerp(gun.rotation.z, -.065 * (1 - aimAnimation) - recoil * .055, smooth(13, dt));
+    gun.rotation.x = lerp(gun.rotation.x, 0.055 + ny * 0.20 + recoil * 0.30, smooth(19, dt));
+    gun.rotation.y = lerp(gun.rotation.y, 0.09 * (1 - aimAnimation) - nx * 0.29, smooth(13, dt));
+    gun.rotation.z = lerp(gun.rotation.z, -0.065 * (1 - aimAnimation) - recoil * 0.055, smooth(13, dt));
 
-    slide.position.z = slideKick * .049;
+    slide.position.z = slideKick * 0.049;
     muzzleSprite.visible = muzzleTime > 0;
-    muzzleLight.intensity = muzzleTime > 0 ? .9 : 0;
+    muzzleLight.intensity = muzzleTime > 0 ? 0.85 : 0;
 
     if (muzzleTime > 0) {
         muzzleSprite.material.rotation = random(0, Math.PI * 2);
-        muzzleSprite.scale.setScalar(random(.18, .29));
+        muzzleSprite.scale.setScalar(random(0.18, 0.28));
     }
 
     for (let i = casings.length - 1; i >= 0; i--) {
@@ -15193,7 +14863,7 @@ function updateWeapon(dt) {
 }
 
 // ============================================
-// ДИНАМИЧЕСКИЙ ТЕХНИЧЕСКИЙ ПРИЦЕЛ
+// ДИНАМИЧЕСКИЙ ПРИЦЕЛ
 // ============================================
 
 const aimCanvas = $("aimCanvas");
@@ -15235,53 +14905,43 @@ function drawCrosshair(dt) {
 
     const x = aimX, y = aimY;
     const gap = (aiming ? 5 : 8) + spread;
-    const length = aiming ? 15 : 10;
+    const length = aiming ? 14 : 10;
     const onTarget = hoveredPartLabel !== "";
 
     ac.save();
     ac.translate(x, y);
-    ac.shadowColor = "rgba(0,0,0,0.65)";
-    ac.shadowBlur = 2;
 
     if (aiming) {
-        ac.strokeStyle = "rgba(236, 238, 233, 0.55)";
+        ac.strokeStyle = "rgba(28, 28, 30, 0.55)";
         ac.lineWidth = 1;
         ac.beginPath();
-        ac.arc(0, 0, 42, 0, Math.PI * 2);
+        ac.arc(0, 0, 41, 0, Math.PI * 2);
         ac.stroke();
-
-        for (let i = 0; i < 24; i++) {
-            const angle = i / 24 * Math.PI * 2;
-            const inner = i % 3 === 0 ? 35 : 39;
-            line(Math.cos(angle) * inner, Math.sin(angle) * inner, Math.cos(angle) * 42, Math.sin(angle) * 42, "rgba(236,238,233,0.65)", 1);
-        }
     }
 
-    const retColor = onTarget ? "#eab308" : "#eceee9";
+    const retColor = onTarget ? "#D94826" : "#1C1C1E";
     for (let i = 0; i < 4; i++) {
         ac.save();
         ac.rotate(i * Math.PI / 2);
-        line(gap, 0, gap + length, 0, retColor, 1.6);
-        line(gap + length + 4, -2.5, gap + length + 4, 2.5, "rgba(236,238,233,0.55)", 1);
+        line(gap, 0, gap + length, 0, retColor, 1.7);
         ac.restore();
     }
 
-    ac.fillStyle = onTarget ? "#e04f26" : "#eceee9";
+    ac.fillStyle = onTarget ? "#D94826" : "#1C1C1E";
     ac.fillRect(-1.5, -1.5, 3, 3);
 
     if (markerTime > 0 && markerHit) {
-        const color = markerHead ? "#e04f26" : "#eab308";
+        const color = markerHead ? "#D94826" : "#1C1C1E";
         const inner = 7;
-        const outer = 15 + markerTime * 14;
-
+        const outer = 14 + markerTime * 14;
         for (let i = 0; i < 4; i++) {
             const angle = Math.PI / 4 + i * Math.PI / 2;
             line(Math.cos(angle) * inner, Math.sin(angle) * inner, Math.cos(angle) * outer, Math.sin(angle) * outer, color, markerHead ? 2.8 : 2.1);
         }
     }
 
-    ac.font = "700 9px monospace";
-    ac.fillStyle = onTarget ? "#eab308" : "#eceee9";
+    ac.font = "600 9px monospace";
+    ac.fillStyle = "#1C1C1E";
     ac.textAlign = "center";
     const readout = (displayedDistance > 0 ? displayedDistance.toFixed(1) + "M" : "--M") + (onTarget ? ` · ${hoveredPartLabel}` : "");
     ac.fillText(readout, 0, aiming ? 58 : 34);
@@ -15292,13 +14952,13 @@ function drawCrosshair(dt) {
 function updateRange(dt) {
     rangeTimer -= dt;
     if (rangeTimer > 0) return;
-    rangeTimer = .08;
+    rangeTimer = 0.08;
 
     aimRay(aimX, aimY);
     const result = raycaster.intersectObjects([...targets, ...environment], false);
     if (result.length) {
         displayedDistance = result[0].distance;
-        hoveredPartLabel = result[0].object.userData.part ? result[0].object.userData.part.engTag : "";
+        hoveredPartLabel = result[0].object.userData.part ? result[0].object.userData.part.label : "";
     } else {
         displayedDistance = 0;
         hoveredPartLabel = "";
@@ -15306,66 +14966,24 @@ function updateRange(dt) {
 }
 
 // =========================================================
-// ЧАСТИЦЫ, ОСКОЛКИ, ДЫМОК И ДЕКАЛИ ПОВРЕЖДЕНИЙ
+// ЭФФЕКТЫ ПОПАДАНИЯ (РАЗДЕЛЬНО ДЛЯ ЧЕЛОВЕКА И РОБОТА)
 // =========================================================
 
 const particles = [];
-const mistParticles = [];
 const smokePuffs = [];
 const shards = [];
-const stains = [];
 const woundDecals = [];
 const tracers = [];
 const sparks = [];
-
-function createStainTexture() {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 256;
-    const c = canvas.getContext("2d");
-
-    c.translate(128, 128);
-    c.fillStyle = "rgba(115,8,12,.96)";
-    c.beginPath();
-
-    for (let i = 0; i <= 100; i++) {
-        const angle = i / 100 * Math.PI * 2;
-        const radius = 65 + Math.sin(angle * 5) * 9 + Math.cos(angle * 8) * 5 + random(-5, 5);
-        const x = Math.cos(angle) * radius;
-        const y = Math.sin(angle) * radius;
-        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
-    }
-
-    c.closePath();
-    c.fill();
-
-    for (let i = 0; i < 42; i++) {
-        const angle = random(0, Math.PI * 2);
-        const distance = random(67, 116);
-        c.fillStyle = `rgba(130,8,12,${random(.4, .96)})`;
-        c.beginPath();
-        c.ellipse(Math.cos(angle) * distance, Math.sin(angle) * distance, random(1, 5), random(1, 7), angle, 0, Math.PI * 2);
-        c.fill();
-    }
-
-    const gradient = c.createRadialGradient(0, 0, 5, 0, 0, 80);
-    gradient.addColorStop(0, "rgba(55,1,4,.72)");
-    gradient.addColorStop(1, "rgba(95,5,9,0)");
-    c.fillStyle = gradient;
-    c.fillRect(-90, -90, 180, 180);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-}
 
 function createSmokeTexture() {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
     const c = canvas.getContext("2d");
     const g = c.createRadialGradient(64, 64, 4, 64, 64, 62);
-    g.addColorStop(0, "rgba(215, 218, 220, 0.55)");
-    g.addColorStop(0.5, "rgba(165, 170, 174, 0.25)");
-    g.addColorStop(1, "rgba(140, 144, 148, 0)");
+    g.addColorStop(0, "rgba(180, 182, 184, 0.55)");
+    g.addColorStop(0.5, "rgba(150, 152, 155, 0.25)");
+    g.addColorStop(1, "rgba(130, 132, 135, 0)");
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
     const tex = new THREE.CanvasTexture(canvas);
@@ -15373,46 +14991,28 @@ function createSmokeTexture() {
     return tex;
 }
 
-function createMistTexture() {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const c = canvas.getContext("2d");
-    const g = c.createRadialGradient(64, 64, 4, 64, 64, 62);
-    g.addColorStop(0, "rgba(155,10,14,0.72)");
-    g.addColorStop(0.5, "rgba(110,6,10,0.32)");
-    g.addColorStop(1, "rgba(80,4,8,0)");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-}
-
-// Декаль повреждения манекена: след пороха + трещины + скол обшивки
-function createCrackDamageTexture() {
+function createImpactMarkerTexture() {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
     const c = canvas.getContext("2d");
     c.translate(64, 64);
 
-    // След пороха/ожога
     const g = c.createRadialGradient(0, 0, 2, 0, 0, 48);
-    g.addColorStop(0, "rgba(18, 18, 20, 0.98)");
-    g.addColorStop(0.24, "rgba(42, 34, 30, 0.88)");
-    g.addColorStop(0.55, "rgba(120, 14, 14, 0.55)");
-    g.addColorStop(1, "rgba(40, 40, 40, 0)");
+    g.addColorStop(0, "rgba(24, 24, 26, 0.96)");
+    g.addColorStop(0.28, "rgba(58, 56, 54, 0.78)");
+    g.addColorStop(0.65, "rgba(95, 92, 90, 0.28)");
+    g.addColorStop(1, "rgba(95, 92, 90, 0)");
     c.fillStyle = g;
     c.fillRect(-64, -64, 128, 128);
 
-    // Радиальные трещины пластика
-    c.strokeStyle = "rgba(16, 18, 20, 0.92)";
-    for (let i = 0; i < 8; i++) {
-        c.lineWidth = random(1.0, 2.2);
-        let ang = (i / 8) * Math.PI * 2 + random(-0.25, 0.25);
+    c.strokeStyle = "rgba(20, 20, 22, 0.85)";
+    for (let i = 0; i < 6; i++) {
+        c.lineWidth = random(1.0, 2.0);
+        let ang = (i / 6) * Math.PI * 2 + random(-0.25, 0.25);
         let r = 6;
         c.beginPath();
         c.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
-        for (let s = 0; s < 4; s++) {
+        for (let s = 0; s < 3; s++) {
             r += random(7, 13);
             ang += random(-0.25, 0.25);
             c.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
@@ -15425,64 +15025,21 @@ function createCrackDamageTexture() {
     return tex;
 }
 
-const stainTexture = createStainTexture();
-const mistTexture = createMistTexture();
 const smokeTexture = createSmokeTexture();
-const crackDamageTexture = createCrackDamageTexture();
+const impactMarkerTexture = createImpactMarkerTexture();
 
 const stainGeometry = new THREE.PlaneGeometry(1, 1);
 const dropGeometry = new THREE.SphereGeometry(1, 6, 5);
 const shardGeometry = new THREE.BoxGeometry(1, 0.45, 0.8);
-const shardMaterials = [
-    material(0xe8b923, .45, .10),
-    material(0x1f2328, .60, .20),
-    material(0x8a9198, .35, .65)
+
+const humanDebrisMats = [
+    material(0xC8C8C2, 0.85, 0.02),
+    material(0x6E6E73, 0.82, 0.05)
 ];
-const dropMaterials = [
-    material(0x8d080d, .22, .05),
-    material(0x69060c, .26, .04),
-    material(0xaa1016, .20, .06)
+const robotDebrisMats = [
+    material(0x9EA4AB, 0.30, 0.78),
+    material(0x24282E, 0.40, 0.70)
 ];
-
-function removeStain(stain) {
-    scene.remove(stain.mesh);
-    stain.mesh.material.dispose();
-}
-
-function createStain(position, normal, size, growDuration = .42) {
-    const mat = new THREE.MeshStandardMaterial({
-        map: stainTexture,
-        transparent: true,
-        opacity: .92,
-        roughness: .14,
-        metalness: .08,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        side: THREE.DoubleSide
-    });
-
-    const object = new THREE.Mesh(stainGeometry, mat);
-    object.position.copy(position).addScaledVector(normal, .004);
-    object.quaternion.setFromUnitVectors(Z_AXIS, normal);
-    object.rotateZ(random(0, Math.PI * 2));
-    object.scale.setScalar(.001);
-    object.renderOrder = 2;
-    scene.add(object);
-
-    stains.push({
-        mesh: object,
-        size,
-        age: 0,
-        growDuration,
-        life: random(18, 28),
-        aspect: random(.72, 1.24)
-    });
-
-    while (stains.length > CONFIG.maxStains) {
-        removeStain(stains.shift());
-    }
-}
 
 function attachWoundDecal(part, hitPoint, hitNormal) {
     part.group.updateMatrixWorld(true);
@@ -15492,11 +15049,11 @@ function attachWoundDecal(part, hitPoint, hitNormal) {
     const localNorm = hitNormal.clone().transformDirection(_invM).normalize();
 
     const mat = new THREE.MeshStandardMaterial({
-        map: crackDamageTexture,
+        map: impactMarkerTexture,
         transparent: true,
-        opacity: .98,
-        roughness: .42,
-        metalness: .08,
+        opacity: 0.94,
+        roughness: 0.55,
+        metalness: 0.05,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -3,
@@ -15504,10 +15061,10 @@ function attachWoundDecal(part, hitPoint, hitNormal) {
     });
 
     const decal = new THREE.Mesh(stainGeometry, mat);
-    decal.position.copy(localPos).addScaledVector(localNorm, .004);
+    decal.position.copy(localPos).addScaledVector(localNorm, 0.004);
     decal.quaternion.setFromUnitVectors(Z_AXIS, localNorm);
     decal.rotateZ(random(0, Math.PI * 2));
-    const sz = part.id === "head" ? random(.10, .15) : random(.12, .19);
+    const sz = part.id === "head" ? random(0.08, 0.13) : random(0.10, 0.16);
     decal.scale.set(sz, sz, 1);
     part.group.add(decal);
 
@@ -15519,58 +15076,6 @@ function attachWoundDecal(part, hitPoint, hitNormal) {
     }
 }
 
-function spawnDrop(position, velocity, size) {
-    if (particles.length >= CONFIG.maxParticles) {
-        const old = particles.shift();
-        scene.remove(old.mesh);
-    }
-
-    const object = new THREE.Mesh(
-        dropGeometry,
-        dropMaterials[Math.floor(Math.random() * dropMaterials.length)]
-    );
-    object.position.copy(position);
-    object.scale.setScalar(size);
-    scene.add(object);
-
-    particles.push({
-        mesh: object,
-        pos: position.clone(),
-        vel: velocity.clone(),
-        size,
-        age: 0,
-        life: random(.5, 1.3),
-        grounded: false
-    });
-}
-
-function spawnMist(position, velocity, size) {
-    if (mistParticles.length >= CONFIG.maxMist) {
-        const old = mistParticles.shift();
-        scene.remove(old.sprite);
-        old.sprite.material.dispose();
-    }
-
-    const mat = new THREE.SpriteMaterial({
-        map: mistTexture,
-        transparent: true,
-        opacity: .65,
-        depthWrite: false
-    });
-    const sprite = new THREE.Sprite(mat);
-    sprite.position.copy(position);
-    sprite.scale.setScalar(size);
-    scene.add(sprite);
-
-    mistParticles.push({
-        sprite,
-        vel: velocity.clone(),
-        size,
-        age: 0,
-        life: random(.28, .48)
-    });
-}
-
 function spawnSmokePuff(position, velocity, size) {
     if (smokePuffs.length >= CONFIG.maxSmoke) {
         const old = smokePuffs.shift();
@@ -15580,7 +15085,7 @@ function spawnSmokePuff(position, velocity, size) {
     const mat = new THREE.SpriteMaterial({
         map: smokeTexture,
         transparent: true,
-        opacity: .45,
+        opacity: 0.48,
         depthWrite: false
     });
     const sprite = new THREE.Sprite(mat);
@@ -15593,12 +15098,13 @@ function spawnSmokePuff(position, velocity, size) {
         vel: velocity.clone(),
         size,
         age: 0,
-        life: random(.55, 1.1)
+        life: random(0.55, 1.05)
     });
 }
 
-function spawnShards(point, dir, isHead) {
-    const count = isHead ? 14 : 9;
+function spawnShards(point, dir, isRobot, isHead) {
+    const count = isRobot ? (isHead ? 14 : 10) : (isHead ? 8 : 5);
+    const mats = isRobot ? robotDebrisMats : humanDebrisMats;
     for (let i = 0; i < count; i++) {
         if (shards.length >= CONFIG.maxShards) {
             const old = shards.shift();
@@ -15606,91 +15112,34 @@ function spawnShards(point, dir, isHead) {
         }
         const m = new THREE.Mesh(
             shardGeometry,
-            shardMaterials[Math.floor(Math.random() * shardMaterials.length)]
+            mats[Math.floor(Math.random() * mats.length)]
         );
         m.castShadow = true;
         m.position.copy(point);
-        const s = random(.014, .032);
-        m.scale.set(s * random(0.8, 1.5), s, s * random(0.7, 1.3));
+        const s = isRobot ? random(0.014, 0.032) : random(0.008, 0.018);
+        m.scale.set(s * random(0.8, 1.4), s, s * random(0.7, 1.3));
         m.rotation.set(random(0, 6), random(0, 6), random(0, 6));
         scene.add(m);
 
         const vel = dir.clone().negate()
-            .add(new V(random(-.9, .9), random(.2, 1.1), random(-.9, .9)))
+            .add(new V(random(-0.9, 0.9), random(0.2, 1.1), random(-0.9, 0.9)))
             .normalize()
-            .multiplyScalar(random(2.4, 5.8));
+            .multiplyScalar(random(2.2, isRobot ? 5.8 : 3.8));
 
         shards.push({
             mesh: m,
             vel,
             spin: new V(random(-16, 16), random(-16, 16), random(-16, 16)),
             age: 0,
-            life: random(8, 14),
+            life: random(7, 12),
             resting: false
         });
     }
 }
 
-function spawnBloodBurst(point, dir, isHead) {
-    const count = isHead ? 36 : 20;
-    const baseSpeed = isHead ? 6.0 : 4.2;
-
-    for (let i = 0; i < count; i++) {
-        const spreadDir = dir.clone()
-            .add(new V(random(-.60, .60), random(-.35, .70), random(-.60, .60)))
-            .normalize();
-        const speed = baseSpeed * random(.4, 1.4);
-        const vel = spreadDir.multiplyScalar(speed);
-        const size = random(.010, .024) * (isHead ? 1.25 : 1);
-        spawnDrop(point, vel, size);
-    }
-
-    const mistCount = isHead ? 6 : 3;
-    for (let i = 0; i < mistCount; i++) {
-        const mv = dir.clone()
-            .add(new V(random(-.7, .7), random(-.2, .6), random(-.7, .7)))
-            .normalize()
-            .multiplyScalar(random(1.2, 2.6));
-        spawnMist(point, mv, random(.14, .26) * (isHead ? 1.25 : 1));
-    }
-
-    // Дымок пороха и пыли из точки попадания
-    for (let i = 0; i < 3; i++) {
-        spawnSmokePuff(
-            point,
-            new V(random(-.35, .35), random(.35, .95), random(-.35, .35)),
-            random(.12, .22)
-        );
-    }
-}
-
-function spawnTracer(endPoint) {
-    const start = camera.position.clone()
-        .add(new V(.12, -.10, -.35).applyQuaternion(camera.quaternion));
-    const dir = endPoint.clone().sub(start);
-    const len = dir.length();
-    if (len < 0.1) return;
-
-    const geo = new THREE.CylinderGeometry(.0035, .0015, len, 5);
-    geo.rotateX(Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({
-        color: 0xffd788,
-        transparent: true,
-        opacity: .88,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-    });
-    const m = new THREE.Mesh(geo, mat);
-    m.position.copy(start).addScaledVector(dir, .5);
-    m.lookAt(endPoint);
-    scene.add(m);
-
-    tracers.push({ mesh: m, age: 0, life: .075 });
-}
-
 function spawnSparks(point, normal, isMetal) {
-    const count = isMetal ? 16 : 9;
-    const color = isMetal ? 0xffcc44 : 0xaab0b6;
+    const count = isMetal ? 16 : 8;
+    const color = isMetal ? 0xffcc44 : 0xa0a2a4;
     for (let i = 0; i < count; i++) {
         if (sparks.length >= CONFIG.maxSparks) {
             const old = sparks.shift();
@@ -15699,84 +15148,56 @@ function spawnSparks(point, normal, isMetal) {
         }
         const m = new THREE.Mesh(
             dropGeometry,
-            new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .95 })
+            new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
         );
         m.position.copy(point);
-        const s = isMetal ? random(.006, .012) : random(.008, .016);
+        const s = isMetal ? random(0.006, 0.012) : random(0.007, 0.014);
         m.scale.setScalar(s);
         scene.add(m);
 
         const dir = normal.clone()
-            .add(new V(random(-.7, .7), random(-.3, .8), random(-.7, .7)))
+            .add(new V(random(-0.7, 0.7), random(-0.3, 0.8), random(-0.7, 0.7)))
             .normalize()
-            .multiplyScalar(random(2.5, isMetal ? 7.4 : 3.8));
+            .multiplyScalar(random(2.4, isMetal ? 7.2 : 3.6));
 
-        sparks.push({ mesh: m, vel: dir, age: 0, life: random(.18, .38), isMetal });
+        sparks.push({ mesh: m, vel: dir, age: 0, life: random(0.18, 0.38) });
     }
-    spawnSmokePuff(point, normal.clone().multiplyScalar(0.6).add(new V(0, 0.4, 0)), 0.14);
+    spawnSmokePuff(point, normal.clone().multiplyScalar(0.55).add(new V(0, 0.35, 0)), 0.14);
+}
+
+function spawnTracer(endPoint) {
+    const start = camera.position.clone()
+        .add(new V(0.12, -0.10, -0.35).applyQuaternion(camera.quaternion));
+    const dir = endPoint.clone().sub(start);
+    const len = dir.length();
+    if (len < 0.1) return;
+
+    const geo = new THREE.CylinderGeometry(0.003, 0.0012, len, 5);
+    geo.rotateX(Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd788,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(start).addScaledVector(dir, 0.5);
+    m.lookAt(endPoint);
+    scene.add(m);
+
+    tracers.push({ mesh: m, age: 0, life: 0.07 });
 }
 
 function updateEffects(dt) {
-    for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.age += dt;
-
-        if (!p.grounded) {
-            p.vel.y += CONFIG.gravity * dt;
-            p.pos.addScaledVector(p.vel, dt);
-
-            if (p.pos.y <= .008) {
-                p.pos.y = .008;
-                p.grounded = true;
-                createStain(p.pos, Y_AXIS, p.size * random(6, 10));
-            } else if (p.pos.z <= WALL_Z + .02) {
-                p.pos.z = WALL_Z + .01;
-                p.grounded = true;
-                createStain(p.pos, Z_AXIS, p.size * random(5.5, 9));
-            }
-        }
-
-        p.mesh.position.copy(p.pos);
-
-        if (!p.grounded) {
-            const speed = p.vel.length();
-            if (speed > .01) {
-                const stretch = clamp(1 + speed * .16, 1, 3.6);
-                p.mesh.scale.set(p.size * .75, p.size * .75, p.size * stretch);
-                p.mesh.lookAt(p.pos.clone().add(p.vel));
-            }
-        }
-
-        if (p.age >= p.life || p.grounded) {
-            scene.remove(p.mesh);
-            particles.splice(i, 1);
-        }
-    }
-
-    for (let i = mistParticles.length - 1; i >= 0; i--) {
-        const m = mistParticles[i];
-        m.age += dt;
-        m.vel.multiplyScalar(Math.exp(-dt * 4));
-        m.sprite.position.addScaledVector(m.vel, dt);
-        const t = clamp(m.age / m.life, 0, 1);
-        m.sprite.scale.setScalar(m.size * (1 + t * 1.9));
-        m.sprite.material.opacity = .65 * (1 - t);
-
-        if (m.age >= m.life) {
-            scene.remove(m.sprite);
-            m.sprite.material.dispose();
-            mistParticles.splice(i, 1);
-        }
-    }
-
     for (let i = smokePuffs.length - 1; i >= 0; i--) {
         const sm = smokePuffs[i];
         sm.age += dt;
         sm.vel.multiplyScalar(Math.exp(-dt * 2.2));
         sm.sprite.position.addScaledVector(sm.vel, dt);
         const t = clamp(sm.age / sm.life, 0, 1);
-        sm.sprite.scale.setScalar(sm.size * (1 + t * 2.4));
-        sm.sprite.material.opacity = .45 * (1 - t);
+        sm.sprite.scale.setScalar(sm.size * (1 + t * 2.2));
+        sm.sprite.material.opacity = 0.48 * (1 - t);
 
         if (sm.age >= sm.life) {
             scene.remove(sm.sprite);
@@ -15785,7 +15206,6 @@ function updateEffects(dt) {
         }
     }
 
-    // Осколки пластика и брони, остающиеся на полу
     for (let i = shards.length - 1; i >= 0; i--) {
         const sh = shards[i];
         sh.age += dt;
@@ -15796,8 +15216,8 @@ function updateEffects(dt) {
             sh.mesh.rotation.y += sh.spin.y * dt;
             sh.mesh.rotation.z += sh.spin.z * dt;
 
-            if (sh.mesh.position.y <= .012) {
-                sh.mesh.position.y = .012;
+            if (sh.mesh.position.y <= 0.012) {
+                sh.mesh.position.y = 0.012;
                 sh.vel.y = -sh.vel.y * 0.28;
                 sh.vel.x *= 0.62;
                 sh.vel.z *= 0.62;
@@ -15813,32 +15233,11 @@ function updateEffects(dt) {
         }
     }
 
-    for (let i = stains.length - 1; i >= 0; i--) {
-        const s = stains[i];
-        s.age += dt;
-
-        const grow = clamp(s.age / s.growDuration, 0, 1);
-        const spreadFactor = 1 + clamp(s.age / 7, 0, .55);
-        const scale = s.size * grow * spreadFactor;
-        s.mesh.scale.set(scale * s.aspect, scale, 1);
-
-        const fadeStart = s.life * .75;
-        if (s.age > fadeStart) {
-            const t = clamp((s.age - fadeStart) / (s.life - fadeStart), 0, 1);
-            s.mesh.material.opacity = .92 * (1 - t);
-        }
-
-        if (s.age >= s.life) {
-            removeStain(s);
-            stains.splice(i, 1);
-        }
-    }
-
     for (let i = tracers.length - 1; i >= 0; i--) {
         const tr = tracers[i];
         tr.age += dt;
         const t = clamp(tr.age / tr.life, 0, 1);
-        tr.mesh.material.opacity = .88 * (1 - t);
+        tr.mesh.material.opacity = 0.85 * (1 - t);
         if (tr.age >= tr.life) {
             scene.remove(tr.mesh);
             tr.mesh.geometry.dispose();
@@ -15853,38 +15252,11 @@ function updateEffects(dt) {
         sp.vel.y += CONFIG.gravity * dt;
         sp.mesh.position.addScaledVector(sp.vel, dt);
         const t = clamp(sp.age / sp.life, 0, 1);
-        sp.mesh.material.opacity = .95 * (1 - t);
+        sp.mesh.material.opacity = 0.95 * (1 - t);
         if (sp.age >= sp.life || sp.mesh.position.y < 0) {
             scene.remove(sp.mesh);
             sp.mesh.material.dispose();
             sparks.splice(i, 1);
-        }
-    }
-
-    if (state === STATE.WOUNDED || state === STATE.CRAWLING) {
-        dripTimer -= dt;
-        if (dripTimer <= 0) {
-            dripTimer = state === STATE.CRAWLING ? random(.16, .30) : random(.24, .45);
-            const wp = parts[woundedPartId]?.group.position || parts.torso.group.position;
-            spawnDrop(
-                new V(wp.x + random(-.05, .05), wp.y - .05, wp.z + random(-.05, .05)),
-                new V(random(-.2, .2), random(-.5, -.1), random(-.2, .2)),
-                random(.012, .021)
-            );
-        }
-    } else if (state === STATE.DEAD) {
-        const pelvis = parts.pelvis.body;
-        if (pelvis.position.y < 0.42 && pelvis.velocity.lengthSquared() < 0.15) {
-            poolTimer -= dt;
-            if (poolTimer <= 0) {
-                poolTimer = 1.6;
-                createStain(
-                    new V(pelvis.position.x + random(-.12, .12), .008, pelvis.position.z + random(-.12, .12)),
-                    Y_AXIS,
-                    random(.36, .58),
-                    2.4
-                );
-            }
         }
     }
 }
@@ -15894,24 +15266,25 @@ function updateEffects(dt) {
 // =========================================================
 
 function applyPartDamage(part, hitPoint, hitNormal, rayDir) {
-    part.damage = Math.min(1, part.damage + (part.id === "head" ? .45 : .25));
-    const darkFactor = 1 - part.damage * .45;
+    part.damage = Math.min(1, part.damage + 0.22);
+    const darkFactor = 1 - part.damage * 0.32;
     part.material.color.copy(part.originalColor).multiplyScalar(darkFactor);
 
     attachWoundDecal(part, hitPoint, hitNormal);
 
-    if (state === STATE.DEAD) {
+    if (!isIdle) {
         const nowMs = performance.now();
-        if (nowMs - part.lastHitTime < 110) return;
+        if (nowMs - part.lastHitTime < 100) return;
         part.lastHitTime = nowMs;
 
         wakeRagdoll();
 
-        const baseImpulse = part.id === "head" ? 2.4 : 2.8;
+        const preset = MODEL_PRESETS[currentModel];
+        const baseImpulse = (part.id === "head" ? 2.6 : 3.0) * preset.massScale;
         const massScale = clamp(part.mass / 6.0, 0.7, 2.0);
         const imp = new CV(
             rayDir.x * baseImpulse * massScale,
-            rayDir.y * baseImpulse * massScale + 0.65,
+            rayDir.y * baseImpulse * massScale + 0.75,
             rayDir.z * baseImpulse * massScale
         );
         part.body.applyImpulse(imp, new CV(hitPoint.x, hitPoint.y, hitPoint.z));
@@ -15954,29 +15327,27 @@ function playShotSound(timeScale = 1) {
         const now = ctx.currentTime;
         const pitch = clamp(timeScale, 0.35, 1.0);
 
-        // Механический щелчок затвора
         const clickOsc = ctx.createOscillator();
         const clickGain = ctx.createGain();
         clickOsc.type = "square";
-        clickOsc.frequency.setValueAtTime(1600 * pitch, now);
-        clickOsc.frequency.exponentialRampToValueAtTime(240 * pitch, now + 0.025);
-        clickGain.gain.setValueAtTime(0.10, now);
+        clickOsc.frequency.setValueAtTime(1500 * pitch, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(220 * pitch, now + 0.025);
+        clickGain.gain.setValueAtTime(0.09, now);
         clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
         clickOsc.connect(clickGain);
         clickGain.connect(ctx.destination);
         clickOsc.start(now);
         clickOsc.stop(now + 0.032);
 
-        // Хлопок пороха (фильтрованный шум)
         const noise = ctx.createBufferSource();
         noise.buffer = noiseBuffer;
         noise.playbackRate.value = pitch;
         const filter = ctx.createBiquadFilter();
         filter.type = "bandpass";
-        filter.frequency.setValueAtTime(950 * pitch, now);
+        filter.frequency.setValueAtTime(920 * pitch, now);
         filter.Q.value = 0.8;
         const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.28, now);
+        nGain.gain.setValueAtTime(0.25, now);
         nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12 / pitch);
         noise.connect(filter);
         filter.connect(nGain);
@@ -15984,13 +15355,12 @@ function playShotSound(timeScale = 1) {
         noise.start(now);
         noise.stop(now + 0.14 / pitch);
 
-        // Низкий удар отдачи
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(195 * pitch, now);
+        osc.frequency.setValueAtTime(190 * pitch, now);
         osc.frequency.exponentialRampToValueAtTime(38 * pitch, now + 0.09);
-        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.setValueAtTime(0.23, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -15999,92 +15369,90 @@ function playShotSound(timeScale = 1) {
     } catch (_) {}
 }
 
-function playImpactSound(isHead, timeScale = 1) {
+function playModelImpactSound(isHead, timeScale = 1) {
     try {
         const ctx = ensureAudio();
         const now = ctx.currentTime;
         const pitch = clamp(timeScale, 0.35, 1.0);
 
-        // Глухой удар по пластику / обшивке манекена
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime((isHead ? 310 : 185) * pitch, now);
-        osc.frequency.exponentialRampToValueAtTime(48 * pitch, now + 0.075);
-        gain.gain.setValueAtTime(isHead ? 0.32 : 0.24, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.09);
-
-        // Треск пластика
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
-        noise.playbackRate.value = pitch;
-        const hp = ctx.createBiquadFilter();
-        hp.type = "highpass";
-        hp.frequency.setValueAtTime(1400 * pitch, now);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(isHead ? 0.18 : 0.11, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-        noise.connect(hp);
-        hp.connect(ng);
-        ng.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + 0.065);
+        if (currentModel === "robot") {
+            // Металлический звонкий удар по броне робота
+            for (const freq of [isHead ? 780 : 520, isHead ? 1420 : 980]) {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(freq * pitch * random(0.94, 1.06), now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 0.55 * pitch, now + 0.12);
+                g.gain.setValueAtTime(0.16, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(g);
+                g.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            }
+        } else {
+            // Приглушённый удар по телу/пластику человека
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime((isHead ? 210 : 145) * pitch, now);
+            osc.frequency.exponentialRampToValueAtTime(42 * pitch, now + 0.075);
+            gain.gain.setValueAtTime(0.26, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        }
     } catch (_) {}
 }
 
-function playClankSound(impactVel, timeScale = 1) {
+function playFloorImpactSound(impactVel, timeScale = 1) {
     try {
         const ctx = ensureAudio();
         const now = ctx.currentTime;
         const pitch = clamp(timeScale, 0.35, 1.0);
         const vol = clamp((impactVel - 1.5) / 7.5, 0.04, 0.22);
 
-        // Металлический лязг шарниров о бетон
-        for (const freq of [520, 1180]) {
+        if (currentModel === "robot") {
+            for (const freq of [480, 1120]) {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(freq * pitch * random(0.92, 1.08), now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 0.62 * pitch, now + 0.11);
+                g.gain.setValueAtTime(vol * 0.5, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(g);
+                g.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            }
+        } else {
             const osc = ctx.createOscillator();
             const g = ctx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq * pitch * random(0.92, 1.08), now);
-            osc.frequency.exponentialRampToValueAtTime(freq * 0.65 * pitch, now + 0.11);
-            g.gain.setValueAtTime(vol * 0.5, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(115 * pitch, now);
+            osc.frequency.exponentialRampToValueAtTime(36 * pitch, now + 0.07);
+            g.gain.setValueAtTime(vol * 0.65, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
             osc.connect(g);
             g.connect(ctx.destination);
             osc.start(now);
-            osc.stop(now + 0.13);
+            osc.stop(now + 0.085);
         }
     } catch (_) {}
 }
 
 // ============================================
-// HUD И СТРЕЛЬБА (HITSTOP + SHAKE + JUICE)
+// СТРЕЛЬБА
 // ============================================
-
-function updateTelemetryUI() {
-    const labelMap = {
-        [STATE.RUNNING]: "RUN",
-        [STATE.WOUNDED]: "WOUNDED",
-        [STATE.CRAWLING]: "CRAWL",
-        [STATE.DEAD]: "RAGDOLL"
-    };
-    $("stateLabel").textContent = labelMap[state] || "RUN";
-
-    const pips = $("integrityBar").children;
-    const remaining = state === STATE.DEAD ? 0 : Math.max(0, CONFIG.maxBodyHits - bodyHits);
-    for (let i = 0; i < pips.length; i++) {
-        pips[i].classList.toggle("lost", i >= remaining);
-    }
-}
 
 function notify(text) {
     const el = $("notification");
     el.textContent = text;
     el.style.opacity = "1";
-    notificationTime = 1.45;
+    notificationTime = 1.25;
 }
 
 function shootAt(x, y) {
@@ -16100,10 +15468,10 @@ function shootAt(x, y) {
 
     recoil = 1;
     slideKick = 1;
-    muzzleTime = .055;
-    spread = Math.min(26, spread + 10.5);
-    cameraShake = Math.max(cameraShake, .07);
-    screenFlash = .12;
+    muzzleTime = 0.055;
+    spread = Math.min(26, spread + 10);
+    cameraShake = Math.max(cameraShake, 0.07);
+    screenFlash = 0.10;
 
     playShotSound(currentSpeed);
     spawnCasing();
@@ -16123,72 +15491,31 @@ function shootAt(x, y) {
             const isHead = part.id === "head";
             markerHit = true;
             markerHead = isHead;
-            markerTime = .24;
+            markerTime = 0.22;
 
-            playImpactSound(isHead, currentSpeed);
+            playModelImpactSound(isHead, currentSpeed);
 
             const normal = hit.face
                 ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize()
                 : raycaster.ray.direction.clone().negate();
 
-            if (state !== STATE.DEAD) {
-                const wasCrawling = state === STATE.CRAWLING || crawlBlend > 0.45;
-                if (isHead) {
-                    applyPartDamage(part, hit.point, normal, raycaster.ray.direction);
-                    activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead: true, wasCrawling });
-                    hitstopTimer = 0.045;
-                    cameraShake = Math.max(cameraShake, 0.34);
-                    if (autoZoom) cinematicTime = CONFIG.killcamDuration;
-                    notify("CRITICAL // HEAD IMPACT");
-                } else {
-                    bodyHits++;
-                    woundedPartId = part.id;
-                    part.group.updateMatrixWorld(true);
-                    _invM.copy(part.group.matrixWorld).invert();
-                    woundLocalPos.copy(hit.point).applyMatrix4(_invM);
-                    woundLocalNorm.copy(normal).transformDirection(_invM).normalize();
-
-                    if (part.id.endsWith("L")) clutchSide = (part.id.startsWith("thigh") || part.id.startsWith("shin") || part.id.startsWith("foot")) ? "L" : "R";
-                    else if (part.id.endsWith("R")) clutchSide = (part.id.startsWith("thigh") || part.id.startsWith("shin") || part.id.startsWith("foot")) ? "R" : "L";
-                    else clutchSide = hit.point.z >= parts.torso.group.position.z ? "R" : "L";
-
-                    painTimer = 0.85;
-                    painDirX = clamp(raycaster.ray.direction.x, -1, 1);
-                    painDirZ = clamp(raycaster.ray.direction.z, -1, 1);
-
-                    applyPartDamage(part, hit.point, normal, raycaster.ray.direction);
-
-                    if (bodyHits === 1) {
-                        state = STATE.WOUNDED;
-                        hitstopTimer = 0.025;
-                        cameraShake = Math.max(cameraShake, 0.18);
-                        notify(`IMPACT // ${part.engTag} (1/${CONFIG.maxBodyHits})`);
-                    } else if (bodyHits === 2) {
-                        state = STATE.CRAWLING;
-                        hitstopTimer = 0.032;
-                        cameraShake = Math.max(cameraShake, 0.22);
-                        notify(`STRUCTURAL FAIL // ${part.engTag} (2/${CONFIG.maxBodyHits})`);
-                    } else {
-                        activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead: false, wasCrawling });
-                        hitstopTimer = 0.042;
-                        cameraShake = Math.max(cameraShake, 0.30);
-                        if (autoZoom) cinematicTime = CONFIG.killcamDuration;
-                        notify(`TERMINATED // ${part.engTag}`);
-                    }
-                }
+            const wasIdle = isIdle;
+            if (wasIdle) {
+                activateRagdoll({ part, hitPoint: hit.point, rayDir: raycaster.ray.direction, isHead });
+                if (autoZoom) cinematicTime = CONFIG.killcamDuration;
             } else {
                 applyPartDamage(part, hit.point, normal, raycaster.ray.direction);
-                hitstopTimer = 0.022;
-                cameraShake = Math.max(cameraShake, 0.16);
-                notify(`POST-IMPACT // ${part.engTag}`);
             }
+            if (wasIdle) applyPartDamage(part, hit.point, normal, raycaster.ray.direction);
 
-            updateTelemetryUI();
-            spawnShards(hit.point, raycaster.ray.direction, isHead);
-            spawnSparks(hit.point, normal, true);
-            spawnBloodBurst(hit.point, raycaster.ray.direction, isHead);
-            const exitPoint = hit.point.clone().addScaledVector(raycaster.ray.direction, .24);
-            spawnBloodBurst(exitPoint, raycaster.ray.direction, false);
+            hitstopTimer = isHead ? 0.040 : 0.032;
+            cameraShake = Math.max(cameraShake, isHead ? 0.30 : 0.22);
+
+            const isRobot = currentModel === "robot";
+            spawnShards(hit.point, raycaster.ray.direction, isRobot, isHead);
+            spawnSparks(hit.point, normal, isRobot);
+
+            notify(isHead ? "ГОЛОВА · КРИТ" : `ПОПАДАНИЕ · ${part.label}`);
         }
     } else {
         markerHit = false;
@@ -16212,44 +15539,21 @@ function shootAt(x, y) {
 }
 
 // ============================================
-// СБРОС И УПРАВЛЕНИЕ + ГОРЯЧИЕ КЛАВИШИ
+// СБРОС, ВЫБОР МОДЕЛИ И ГОРЯЧИЕ КЛАВИШИ
 // ============================================
 
 function resetGame() {
-    state = STATE.RUNNING;
+    isIdle = true;
     paused = false;
     hitstopTimer = 0;
     cinematicTime = 0;
     orbitAngle = 0;
-    rootX = -2;
-    runTime = 0;
-    bodyHits = 0;
-    painTimer = 0;
-    woundedPartId = "torso";
-    woundLocalPos.set(0.14, 0.02, 0);
-    woundLocalNorm.set(1, 0, 0);
-    woundedBlend = 0;
-    crawlBlend = 0;
-    clutchBlend = 0;
-    gaitPhase = 0;
-    crawlPhase = 0;
-    currentMoveSpeed = CONFIG.runSpeed;
-    dripTimer = 0;
-    poolTimer = 0;
+    idleTime = 0;
     accumulator = 0;
     lastShot = -Infinity;
 
     removeJoints();
     clearWounds();
-
-    for (let i = 0; i < particles.length; i++) scene.remove(particles[i].mesh);
-    particles.length = 0;
-
-    for (let i = 0; i < mistParticles.length; i++) {
-        scene.remove(mistParticles[i].sprite);
-        mistParticles[i].sprite.material.dispose();
-    }
-    mistParticles.length = 0;
 
     for (let i = 0; i < smokePuffs.length; i++) {
         scene.remove(smokePuffs[i].sprite);
@@ -16259,9 +15563,6 @@ function resetGame() {
 
     for (let i = 0; i < shards.length; i++) scene.remove(shards[i].mesh);
     shards.length = 0;
-
-    for (let i = 0; i < stains.length; i++) removeStain(stains[i]);
-    stains.length = 0;
 
     for (let i = 0; i < allParts.length; i++) {
         const body = allParts[i].body;
@@ -16275,47 +15576,42 @@ function resetGame() {
         body.aabbNeedsUpdate = true;
     }
 
-    updateLivePose(0, 0);
-    updateTelemetryUI();
+    applyModelPreset(currentModel);
+    idlePose(0, 0);
     $("pause").classList.remove("active");
-    updateModeLabel();
 }
 
-function updateModeLabel() {
-    const tags = [];
-    if (slowMotion) tags.push("SLOW-MO");
-    if (aiming) tags.push("OPTICS");
-    if (cinematicTime > 0 && autoZoom) tags.push("FOLLOW-CAM");
-    if (paused) tags.push("PAUSED");
-    $("mode").textContent = tags.join(" // ");
+function selectModel(modelId) {
+    if (currentModel === modelId && isIdle) return;
+    currentModel = modelId;
+    resetGame();
+    notify(`МОДЕЛЬ · ${MODEL_PRESETS[modelId].label}`);
 }
 
 function toggleSlowMo() {
     slowMotion = !slowMotion;
     $("slow").classList.toggle("active", slowMotion);
     $("slowVignette").style.opacity = slowMotion ? "1" : "0";
-    updateModeLabel();
 }
 
 function toggleAim() {
     aiming = !aiming;
     $("aim").classList.toggle("active", aiming);
     $("scope").style.opacity = aiming ? "1" : "0";
-    updateModeLabel();
 }
 
 function toggleZoom() {
     autoZoom = !autoZoom;
     $("zoom").classList.toggle("active", autoZoom);
-    updateModeLabel();
 }
 
 function togglePause() {
     paused = !paused;
     $("pause").classList.toggle("active", paused);
-    updateModeLabel();
 }
 
+$("btnHuman").addEventListener("click", () => selectModel("human"));
+$("btnRobot").addEventListener("click", () => selectModel("robot"));
 $("slow").addEventListener("click", toggleSlowMo);
 $("aim").addEventListener("click", toggleAim);
 $("zoom").addEventListener("click", toggleZoom);
@@ -16335,7 +15631,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 aimCanvas.parentElement.addEventListener("pointerdown", e => {
-    if (e.target.closest("#controls")) return;
+    if (e.target.closest("#controls") || e.target.closest(".leftHud")) return;
     aimX = e.clientX;
     aimY = e.clientY;
     shootAt(e.clientX, e.clientY);
@@ -16358,11 +15654,11 @@ addEventListener("resize", () => {
 });
 
 // ============================================
-// КАМЕРА И ГЛАВНЫЙ ЦИКЛ (60 FPS + HITSTOP)
+// ГЛАВНЫЙ ЦИКЛ (60 FPS + HITSTOP)
 // ============================================
 
-updateLivePose(0, 0);
-updateTelemetryUI();
+applyModelPreset("human");
+idlePose(0, 0);
 $("loader").style.display = "none";
 
 let prevTime = performance.now();
@@ -16370,7 +15666,7 @@ let prevTime = performance.now();
 function animate(now) {
     requestAnimationFrame(animate);
 
-    const rawDt = Math.min(.05, (now - prevTime) / 1000);
+    const rawDt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
 
     if (notificationTime > 0) {
@@ -16378,7 +15674,6 @@ function animate(now) {
         if (notificationTime <= 0) $("notification").style.opacity = "0";
     }
 
-    // Hitstop микро-пауза (30–45 мс) для тяжести удара
     if (hitstopTimer > 0) {
         hitstopTimer = Math.max(0, hitstopTimer - rawDt);
         renderer.clear();
@@ -16394,28 +15689,14 @@ function animate(now) {
     else if (slowMotion) targetSpeed = CONFIG.slowSpeed;
 
     currentSpeed = lerp(currentSpeed, targetSpeed, smooth(10, rawDt));
-    $("speed").textContent = currentSpeed < .05 ? "0.0×" : `${currentSpeed.toFixed(1)}×`;
+    $("speed").textContent = currentSpeed < 0.05 ? "0.0×" : `${currentSpeed.toFixed(1)}×`;
 
     const simDt = Math.min(rawDt * currentSpeed, CONFIG.maxSimDt);
 
     if (!paused) {
-        if (state !== STATE.DEAD) {
-            runTime += simDt;
-            if (painTimer > 0) painTimer = Math.max(0, painTimer - simDt);
-
-            gaitPhase += simDt * lerp(9.0, 5.4, woundedBlend);
-            crawlPhase += simDt * 4.2;
-
-            let targetMoveSpeed = CONFIG.runSpeed;
-            if (state === STATE.WOUNDED) targetMoveSpeed = CONFIG.woundedSpeed;
-            else if (state === STATE.CRAWLING) {
-                targetMoveSpeed = CONFIG.crawlSpeed * (0.50 + 0.72 * Math.max(0, Math.sin(crawlPhase)));
-            }
-            currentMoveSpeed = lerp(currentMoveSpeed, targetMoveSpeed, smooth(5.5, simDt));
-
-            rootX += currentMoveSpeed * simDt;
-            if (rootX > 9) rootX = -9;
-            updateLivePose(runTime, Math.max(simDt, .0001));
+        if (isIdle) {
+            idleTime += simDt;
+            idlePose(idleTime, Math.max(simDt, 0.0001));
         } else {
             accumulator += simDt;
             let steps = 0;
@@ -16449,18 +15730,17 @@ function animate(now) {
     }
 
     if (cinematicTime > 0) cinematicTime = Math.max(0, cinematicTime - rawDt);
-    updateModeLabel();
 
     const pelvisPos = parts.pelvis.group.position;
-    const isKillcam = state === STATE.DEAD && autoZoom && cinematicTime > 0;
+    const isKillcam = !isIdle && autoZoom && cinematicTime > 0;
 
-    if (isKillcam) orbitAngle += rawDt * .55;
+    if (isKillcam) orbitAngle += rawDt * 0.55;
     else orbitAngle = lerp(orbitAngle, 0, smooth(4, rawDt));
 
-    const camDist = isKillcam ? 2.55 : (aiming ? 3.8 : 5.4);
+    const camDist = isKillcam ? 2.65 : (aiming ? 3.8 : 5.2);
     const desiredCamPos = new V(
         pelvisPos.x + Math.sin(orbitAngle) * camDist,
-        pelvisPos.y + (isKillcam ? .45 : (state === STATE.CRAWLING ? .95 : .75)),
+        pelvisPos.y + (isKillcam ? 0.45 : 0.72),
         pelvisPos.z + Math.cos(orbitAngle) * camDist
     );
 
@@ -16468,16 +15748,16 @@ function animate(now) {
 
     cameraShake = Math.max(0, cameraShake - rawDt * 1.35);
     if (cameraShake > 0) {
-        camera.position.x += random(-1, 1) * cameraShake * .11;
-        camera.position.y += random(-1, 1) * cameraShake * .11;
+        camera.position.x += random(-1, 1) * cameraShake * 0.11;
+        camera.position.y += random(-1, 1) * cameraShake * 0.11;
     }
 
     const targetFov = aiming ? 26 : (isKillcam ? 34 : 44);
     camera.fov = lerp(camera.fov, targetFov, smooth(9, rawDt));
     camera.updateProjectionMatrix();
-    camera.lookAt(pelvisPos.x, pelvisPos.y + .15, pelvisPos.z);
+    camera.lookAt(pelvisPos.x, pelvisPos.y + 0.12, pelvisPos.z);
 
-    sun.position.set(pelvisPos.x + 5.5, 11, pelvisPos.z + 6);
+    sun.position.set(pelvisPos.x + 5, 11, pelvisPos.z + 6);
     sun.target.position.copy(pelvisPos);
     sun.target.updateMatrixWorld();
 
